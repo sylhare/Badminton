@@ -1,7 +1,7 @@
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 
-import type { ResourceSample, UiEngine } from './types';
+import type { ResourceSample, UiEngine } from './types.ts';
 
 const execFileAsync = promisify(execFile);
 

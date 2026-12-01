@@ -4,8 +4,8 @@ import { MainPage } from '../../e2e/support/pages/MainPage';
 import { DEFAULT_LEVEL } from '../../src/types';
 import { simulateMatchOutcome } from '../simulation/utils.ts';
 
-import { STATE_KEY } from './storage';
-import type { UiEngine, UiMatchEvent } from './types';
+import { STATE_KEY } from './storage.ts';
+import type { UiEngine, UiMatchEvent } from './types.ts';
 
 export interface SessionOutput {
   /** Latency (ms) of every generate/regenerate call in the session. */

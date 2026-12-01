@@ -70,10 +70,6 @@ export class EliminationTournament extends Tournament {
     };
   }
 
-  private roundExists(matches: TournamentMatch[], round: number): boolean {
-    return matches.some(m => m.round === round);
-  }
-
   private pairTeamsIntoMatches(
     bracket: BracketKind,
     round: number,
@@ -96,8 +92,7 @@ export class EliminationTournament extends Tournament {
       const team1 = teams[2 * pos];
       const team2 = teams[2 * pos + 1];
       if (team1 && team2) {
-        matches.push(this.makeMatch(BracketKind.Winners, 1, team1, team2, courtIndex));
-        courtIndex++;
+        matches.push(this.makeMatch(BracketKind.Winners, 1, team1, team2, courtIndex++));
       }
     }
     return matches;
@@ -146,8 +141,7 @@ export class EliminationTournament extends Tournament {
         const teamB = resolvePosition(round - 1, 2 * pos + 1, teams, winnersMatches);
         if (teamA === 'bye' || teamA === 'tbd' || teamB === 'bye' || teamB === 'tbd') continue;
         if (findMatchBetween(round, teamA, teamB, winnersMatches)) continue;
-        newMatches.push(this.makeMatch(BracketKind.Winners, round, teamA, teamB, courtIndex));
-        courtIndex++;
+        newMatches.push(this.makeMatch(BracketKind.Winners, round, teamA, teamB, courtIndex++));
       }
     }
 
@@ -209,7 +203,7 @@ export class EliminationTournament extends Tournament {
 
     for (let n = 1; n <= maxCBRound; n++) {
       if (!roundComplete(allCB, n)) break;
-      if (this.roundExists(allCB, n + 1)) continue;
+      if (allCB.some(m => m.round === n + 1)) continue;
 
       const advancers: TournamentTeam[] = [...getCBExpectedPool(n + 1, cbSeeds, allCB)];
 

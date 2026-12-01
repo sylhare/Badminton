@@ -3,7 +3,6 @@ import { act, renderHook } from '@testing-library/react';
 
 import { useDragAndDrop } from '../../src/hooks/useDragAndDrop';
 import { createMockDragEvent, MOCK_FILES } from '../data/testFactories';
-import { mockAssertions } from '../data/testHelpers';
 
 describe('useDragAndDrop Hook', () => {
   const mockOnFileDropped = vi.fn();
@@ -27,7 +26,7 @@ describe('useDragAndDrop Hook', () => {
     });
 
     expect(result.current.isDragOver).toBe(true);
-    mockAssertions.expectCalled(mockEvent.preventDefault);
+    expect(mockEvent.preventDefault).toHaveBeenCalled();
   });
 
   it('should set isDragOver to false on handleDragLeave', () => {
@@ -43,7 +42,7 @@ describe('useDragAndDrop Hook', () => {
       result.current.handleDragLeave(mockEvent);
     });
     expect(result.current.isDragOver).toBe(false);
-    mockAssertions.expectCalledTimes(mockEvent.preventDefault, 2);
+    expect(mockEvent.preventDefault).toHaveBeenCalledTimes(2);
   });
 
   it('should call onFileDropped with valid image file on handleDrop', () => {
@@ -55,8 +54,8 @@ describe('useDragAndDrop Hook', () => {
     });
 
     expect(result.current.isDragOver).toBe(false);
-    mockAssertions.expectCalled(mockEvent.preventDefault);
-    mockAssertions.expectCalledWith(mockOnFileDropped, MOCK_FILES.image.jpg);
+    expect(mockEvent.preventDefault).toHaveBeenCalled();
+    expect(mockOnFileDropped).toHaveBeenCalledWith(MOCK_FILES.image.jpg);
   });
 
   it('should not call onFileDropped with non-image file on handleDrop', () => {
@@ -68,8 +67,8 @@ describe('useDragAndDrop Hook', () => {
     });
 
     expect(result.current.isDragOver).toBe(false);
-    mockAssertions.expectCalled(mockEvent.preventDefault);
-    mockAssertions.expectNotCalled(mockOnFileDropped);
+    expect(mockEvent.preventDefault).toHaveBeenCalled();
+    expect(mockOnFileDropped).not.toHaveBeenCalled();
   });
 
   it('should not call onFileDropped when no files are dropped', () => {
@@ -81,8 +80,8 @@ describe('useDragAndDrop Hook', () => {
     });
 
     expect(result.current.isDragOver).toBe(false);
-    mockAssertions.expectCalled(mockEvent.preventDefault);
-    mockAssertions.expectNotCalled(mockOnFileDropped);
+    expect(mockEvent.preventDefault).toHaveBeenCalled();
+    expect(mockOnFileDropped).not.toHaveBeenCalled();
   });
 
   it('should handle null dataTransfer.files gracefully', () => {
@@ -100,8 +99,8 @@ describe('useDragAndDrop Hook', () => {
     });
 
     expect(result.current.isDragOver).toBe(false);
-    mockAssertions.expectCalled(mockEvent.preventDefault);
-    mockAssertions.expectNotCalled(mockOnFileDropped);
+    expect(mockEvent.preventDefault).toHaveBeenCalled();
+    expect(mockOnFileDropped).not.toHaveBeenCalled();
   });
 
   it('should return stable function references with useCallback', () => {

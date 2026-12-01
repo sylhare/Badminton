@@ -5,6 +5,7 @@ import { RoundRobinTournament } from './RoundRobinTournament';
 import { EliminationTournament } from './EliminationTournament';
 import { roundRobinPairings } from './schedule';
 import { partitionIntoGroups, seedQualifiers } from './groups';
+import { roundComplete } from './bracketTree';
 import { makeId } from './ids';
 import { DEFAULT_SET_SIZE, DEFAULT_TOURNAMENT_STATE } from './types';
 import type {
@@ -30,12 +31,8 @@ export class GroupKnockoutTournament extends Tournament {
   private _groupsMemo?: TournamentTeam[][];
   private _qualifiersMemo?: TournamentTeam[];
   private _knockoutMemo?: EliminationTournament;
-  private _groupMatchesMemo?: TournamentMatch[];
-  private _knockoutMatchesMemo?: TournamentMatch[];
-  private readonly _groupTournamentMemo = new Map<number, RoundRobinTournament>();
   private readonly _groupStandingsMemo = new Map<number, TournamentStandingRow[]>();
   private _overallStandingsMemo?: TournamentStandingRow[];
-  private _groupPhaseMemo?: RoundRobinTournament;
 
   private static sameSeeding(a: TournamentTeam[], b: TournamentTeam[]): boolean {
     return a.length === b.length && a.every((team, i) => team.id === b[i].id);
@@ -222,7 +219,7 @@ export class GroupKnockoutTournament extends Tournament {
 
   /** Group-stage matches (those tagged with a group index). */
   groupMatches(): TournamentMatch[] {
-    return (this._groupMatchesMemo ??= this._state.matches.filter(m => m.group !== undefined));
+    return this._state.matches.filter(m => m.group !== undefined);
   }
 
   /**
@@ -241,13 +238,9 @@ export class GroupKnockoutTournament extends Tournament {
 
   /** A single group's matches as a round-robin sub-tournament, for standings and match rendering. */
   groupTournament(groupIndex: number): RoundRobinTournament {
-    const cached = this._groupTournamentMemo.get(groupIndex);
-    if (cached) return cached;
     const groupTeams = this.groups()[groupIndex] ?? [];
     const groupMatches = this.groupMatches().filter(m => m.group === groupIndex);
-    const tournament = this.asRoundRobin({ teams: groupTeams, matches: groupMatches });
-    this._groupTournamentMemo.set(groupIndex, tournament);
-    return tournament;
+    return this.asRoundRobin({ teams: groupTeams, matches: groupMatches });
   }
 
   /** Standings within a single group, ranked like a round-robin. */
@@ -288,7 +281,7 @@ export class GroupKnockoutTournament extends Tournament {
 
   /** Knockout-phase (bracket) matches. */
   knockoutMatches(): TournamentMatch[] {
-    return (this._knockoutMatchesMemo ??= this._state.matches.filter(m => m.bracket !== undefined));
+    return this._state.matches.filter(m => m.bracket !== undefined);
   }
 
   /** True once the group phase has finished and the knockout bracket has been seeded. */
@@ -418,17 +411,20 @@ export class GroupKnockoutTournament extends Tournament {
     return [...placed, ...rest];
   }
 
-  /** The whole group phase as one round-robin over every group's matches, for round counting. */
-  private groupPhaseAsRoundRobin(): RoundRobinTournament {
-    return (this._groupPhaseMemo ??= this.asRoundRobin({ matches: this.groupMatches() }));
-  }
-
   private completedGroupRounds(): number {
-    return this.groupPhaseAsRoundRobin().completedRounds();
+    const matches = this.groupMatches();
+    const total = this.groupTotalRounds();
+    let completed = 0;
+    for (let r = 1; r <= total; r++) {
+      if (roundComplete(matches, r)) completed = r;
+      else break;
+    }
+    return completed;
   }
 
   private groupTotalRounds(): number {
-    return this.groupPhaseAsRoundRobin().totalRounds();
+    const matches = this.groupMatches();
+    return matches.length === 0 ? 0 : Math.max(...matches.map(m => m.round));
   }
 
   completedRounds(): number {

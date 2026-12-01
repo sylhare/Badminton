@@ -6,12 +6,12 @@ import io
 import os
 import random
 from pathlib import Path
-from typing import Any, Union
+from typing import Any
 
 import numpy as np
 
 
-def setup_matplotlib(script_path: Union[str, Path]) -> None:
+def setup_matplotlib(script_path: str | Path) -> None:
     """Configure matplotlib directories for reliable rendering in marimo.
     
     Args:

@@ -1,15 +1,29 @@
 """Data analysis utilities for badminton simulation results."""
 
-from typing import Any
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Any
 
 import numpy as np
 
-try:
+if TYPE_CHECKING:
     import polars as pl
-except ImportError:
-    pl = None
+else:
+    try:
+        import polars as pl
+    except ImportError:
+        pl = None
 
 from .stats import gini_coefficient, proportion_ci
+
+
+def _repeat_col(df: "pl.DataFrame", col_name: str | None = None) -> str:
+    """Return explicit col_name or default repeat-pair count column in DataFrame."""
+    return col_name or (
+        "repeatPairCount"
+        if "repeatPairCount" in df.columns
+        else "repeatPairDifferentOpponentsCount"
+    )
 
 
 def compute_summary_metrics(df: "pl.DataFrame", label: str) -> dict[str, Any]:
@@ -28,11 +42,7 @@ def compute_summary_metrics(df: "pl.DataFrame", label: str) -> dict[str, Any]:
         return {"label": label, "runs": 0}
 
     any_repeat = df.get_column("repeatAnyPair").cast(pl.Int8)
-    repeat_count = (
-        df.get_column("repeatPairCount")
-        if "repeatPairCount" in df.columns
-        else df.get_column("repeatPairDifferentOpponentsCount")
-    )
+    repeat_count = df.get_column(_repeat_col(df))
 
     p_any, ci_low, ci_high = proportion_ci(any_repeat)
 
@@ -62,13 +72,7 @@ def compute_zero_repeat_pct(
     """
     if summary_df.height == 0:
         return 0.0
-    target_col = col_name
-    if target_col is None:
-        target_col = (
-            "repeatPairCount"
-            if "repeatPairCount" in summary_df.columns
-            else "repeatPairDifferentOpponentsCount"
-        )
+    target_col = _repeat_col(summary_df, col_name)
     if target_col not in summary_df.columns:
         return 0.0
     s = summary_df.get_column(target_col)
@@ -91,14 +95,7 @@ def compute_repeat_counts(
     if summary_df.height == 0:
         return {}
 
-    target_col = col_name
-    if target_col is None:
-        target_col = (
-            "repeatPairCount"
-            if "repeatPairCount" in summary_df.columns
-            else "repeatPairDifferentOpponentsCount"
-        )
-
+    target_col = _repeat_col(summary_df, col_name)
     if target_col not in summary_df.columns:
         return {}
 
@@ -225,12 +222,12 @@ def theoretical_min_repeat_pairs(num_players: int, max_courts: int, rounds: int)
     return max(0, pairs_needed - distinct_pairs)
 
 
-
 def expected_court_cooccurrence(num_players: int, max_courts: int, rounds: int) -> float:
     """Average rounds a pair shares a court per session when court time is spread evenly across all pairs."""
     courts = min(max_courts, num_players // 4)
     rounds_played = rounds * 4 * courts / num_players
     return rounds_played * 3 / (num_players - 1)
+
 
 def compute_teammate_diversity(match_events_df: "pl.DataFrame") -> dict[str, Any]:
     """Compute unique teammate counts per player per session.
@@ -544,7 +541,7 @@ def compute_differential_buckets(
         Tuple of (labels, percentages)
     """
     labels = ["diff = 0", "diff = 1", "diff = 2", "diff ≥ 3"]
-    vals = diffs.to_list() if hasattr(diffs, "to_list") else list(diffs)
+    vals = diffs if isinstance(diffs, list) else (diffs.to_list() if hasattr(diffs, "to_list") else list(diffs))
     n = len(vals)
     if n == 0:
         return labels, [0.0, 0.0, 0.0, 0.0]
@@ -782,27 +779,14 @@ def compute_balance_metrics(
 
     gini = gini_coefficient(list(win_counts.values()))
 
-    pairing_costs = []
-    for row in match_df.iter_rows(named=True):
-        t1_players = row["team1Players"].split("|")
-        t2_players = row["team2Players"].split("|")
+    def _team_cost(players: list[str]) -> float:
+        l0 = profiles.get(players[0], {}).get("level", 3)
+        return l0 * profiles.get(players[1], {}).get("level", 3) if len(players) >= 2 else l0 ** 2
 
-        if len(t1_players) >= 2:
-            t1_cost = (
-                profiles.get(t1_players[0], {}).get("level", 3) *
-                profiles.get(t1_players[1], {}).get("level", 3)
-            )
-        else:
-            t1_cost = profiles.get(t1_players[0], {}).get("level", 3) ** 2
-
-        if len(t2_players) >= 2:
-            t2_cost = (
-                profiles.get(t2_players[0], {}).get("level", 3) *
-                profiles.get(t2_players[1], {}).get("level", 3)
-            )
-        else:
-            t2_cost = profiles.get(t2_players[0], {}).get("level", 3) ** 2
-        pairing_costs.append(t1_cost + t2_cost)
+    pairing_costs = [
+        _team_cost(row["team1Players"].split("|")) + _team_cost(row["team2Players"].split("|"))
+        for row in match_df.iter_rows(named=True)
+    ]
 
     return {
         "algorithm": label,

@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CourtAssignmentTracker } from '../../src/engines/CourtAssignmentTracker';
 import { CourtAssignmentEngineSA, engineSA } from '../../src/engines/SimulatedAnnealingEngine';
 import * as selector from '../../src/engines/engineSelector';
-import type { Court, ICourtAssignmentEngine, Player } from '../../src/types';
+import type { Court, Player } from '../../src/types';
 import { benchedPlayers } from '../../src/utils/playerUtils';
 import { createMockCourt, createSequentialPlayers as mockPlayers } from '../data/testFactories';
 
@@ -19,14 +19,6 @@ class TestCourtAssignmentEngineSA extends CourtAssignmentEngineSA {
     return this.sharedTeamCost(team1, team2);
   }
 
-  public testCalculateSkillPairPenalty(team: Player[], penaltyMultiplier: number): number {
-    return this.calculateSkillPairPenalty(team, penaltyMultiplier);
-  }
-
-  public testCalculateLossBalanceCost(team1: Player[], team2: Player[], penaltyMultiplier: number): number {
-    return this.calculateLossBalanceCost(team1, team2, penaltyMultiplier);
-  }
-
   public get defaultCoolingRate(): number {
     return this.COOLING_RATE;
   }
@@ -40,11 +32,9 @@ class TestCourtAssignmentEngineSA extends CourtAssignmentEngineSA {
   }
 }
 
-const engines: Array<{ name: string; engine: ICourtAssignmentEngine; type: selector.EngineType }> = [
-  { name: 'Simulated Annealing (SA)', engine: engineSA, type: 'sa' },
-];
-
-describe.each(engines)('$name Assignments', ({ name, engine, type }) => {
+describe('Simulated Annealing (SA) Assignments', () => {
+  const engine = engineSA;
+  const type: selector.EngineType = 'sa';
   beforeEach(() => {
     selector.setEngine(type);
     engine.resetHistory();
@@ -871,10 +861,6 @@ describe.each(engines)('$name Assignments', ({ name, engine, type }) => {
       ]);
       saEngine.clearCurrentSession();
 
-      const skillPenaltyTeam1 = saEngine.testCalculateSkillPairPenalty(team1, 1000);
-      expect(skillPenaltyTeam1).toBe(1000);
-      expect(saEngine.testCalculateSkillPairPenalty(team2, 1000)).toBe(0);
-
       const costWithSkillPair = saEngine.testEvaluateTeamSplitCost(team1, team2);
       const sharedWithSkillPair = saEngine.testSharedTeamCost(team1, team2);
       expect(costWithSkillPair).toBe(sharedWithSkillPair);
@@ -883,9 +869,6 @@ describe.each(engines)('$name Assignments', ({ name, engine, type }) => {
         createMockCourt(2, [dummyPlayers[0], dummyPlayers[1], p2, dummyPlayers[0]], 1),
       ]);
       saEngine.clearCurrentSession();
-
-      const lossBalanceCost = saEngine.testCalculateLossBalanceCost(team1, team2, saEngine.balancePenalty);
-      expect(lossBalanceCost).toBe(2000);
 
       const totalSplitCost = saEngine.testEvaluateTeamSplitCost(team1, team2);
       expect(totalSplitCost).toBe(saEngine.testSharedTeamCost(team1, team2));

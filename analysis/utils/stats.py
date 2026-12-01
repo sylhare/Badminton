@@ -5,11 +5,6 @@ from typing import Any
 
 import numpy as np
 
-try:
-    import polars as pl
-except ImportError:
-    pl = None
-
 
 def proportion_ci(series: Any, z: float = 1.96) -> tuple[float, float, float]:
     """Calculate proportion and confidence interval for a binary series.

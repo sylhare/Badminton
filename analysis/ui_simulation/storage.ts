@@ -1,8 +1,9 @@
 import { type CourtEngineState, DEFAULT_LEVEL } from '../../src/types';
+import { mean, sum } from '../../src/utils/numberUtils';
 import { decodeEngineState } from '../../src/utils/StorageManager';
 import { toPlayerList } from '../simulation/utils.ts';
 
-import type { SessionResult, UiEngine, UiPlayerStat } from './types';
+import type { SessionResult, UiEngine, UiPlayerStat } from './types.ts';
 
 /** localStorage key the app persists its state under. */
 export const STATE_KEY = 'badminton-state';
@@ -86,9 +87,8 @@ export function deriveSessionResult(
   const winCounts = Object.values(engine.winCountMap ?? {});
   const benchRange = benchCounts.length ? Math.max(...benchCounts) - Math.min(...benchCounts) : 0;
   const winSpread = winCounts.length ? Math.max(...winCounts) - Math.min(...winCounts) : 0;
-  const totalWins = winCounts.reduce((a, b) => a + b, 0);
-
-  const avgGenerateMs = generateMs.length ? generateMs.reduce((a, b) => a + b, 0) / generateMs.length : 0;
+  const totalWins = sum(winCounts);
+  const avgGenerateMs = mean(generateMs);
   const maxGenerateMs = generateMs.length ? Math.max(...generateMs) : 0;
 
   return {

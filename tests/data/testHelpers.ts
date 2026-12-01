@@ -1,4 +1,4 @@
-import { expect, vi } from 'vitest';
+import { expect } from 'vitest';
 import { screen } from '@testing-library/react';
 
 import type { Player } from '../../src/types';
@@ -40,40 +40,6 @@ export function expectSiblingToHaveClass(text: string, className: string): void 
   const element = screen.getByText(text);
   expect(element.nextElementSibling).toHaveClass(className);
 }
-
-export const fileAssertions = {
-  expectImageFile: (_mockFile: File, result: boolean): void => {
-    expect(result).toBe(true);
-  },
-
-  expectNonImageFile: (_mockFile: File, result: boolean): void => {
-    expect(result).toBe(false);
-  },
-
-  expectNullFile: (result: boolean): void => {
-    expect(result).toBe(false);
-  },
-};
-
-type MockFunction = ReturnType<typeof vi.fn>;
-
-export const mockAssertions = {
-  expectCalled: (mockFn: MockFunction): void => {
-    expect(mockFn).toHaveBeenCalled();
-  },
-
-  expectCalledWith: (mockFn: MockFunction, ...args: unknown[]): void => {
-    expect(mockFn).toHaveBeenCalledWith(...args);
-  },
-
-  expectNotCalled: (mockFn: MockFunction): void => {
-    expect(mockFn).not.toHaveBeenCalled();
-  },
-
-  expectCalledTimes: (mockFn: MockFunction, times: number): void => {
-    expect(mockFn).toHaveBeenCalledTimes(times);
-  },
-};
 
 /** Assertions and helpers for graph component tests */
 export const graphAssertions = {
