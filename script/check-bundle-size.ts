@@ -120,30 +120,15 @@ export function renderAsciiTable(evaluations: ChunkEvaluation[]): string {
     e.passed ? 'PASS' : 'FAIL',
   ]);
 
-  const colWidths = headers.map((header, colIndex) => {
-    const maxRowWidth = rows.reduce((max, row) => Math.max(max, (row[colIndex] ?? '').length), 0);
-    return Math.max(header.length, maxRowWidth);
-  });
+  const widths = headers.map((h, i) => Math.max(h.length, ...rows.map(r => (r[i] ?? '').length)));
+  const formatRow = (cols: string[]) =>
+    cols.map((col, i) => (i === 1 || i === 2 ? col.padStart(widths[i] ?? 0) : col.padEnd(widths[i] ?? 0))).join('  ');
 
-  const makeSeparator = (char: string, cross: string): string =>
-    `+${colWidths.map(w => char.repeat(w + 2)).join(cross)}+`;
-
-  const formatRow = (cols: string[]): string =>
-    `| ${cols.map((col, i) => {
-      // Right-align numbers (raw/gzip size), left-align others
-      if (i === 1 || i === 2) {
-        return col.padStart(colWidths[i] ?? 0);
-      }
-      return col.padEnd(colWidths[i] ?? 0);
-    }).join(' | ')} |`;
-
-  const topBorder = makeSeparator('-', '+');
-  const headerLine = formatRow(headers);
-  const headerSep = makeSeparator('=', '+');
-  const bodyLines = rows.map(formatRow).join('\n');
-  const bottomBorder = makeSeparator('-', '+');
-
-  return [topBorder, headerLine, headerSep, bodyLines, bottomBorder].join('\n');
+  return [
+    formatRow(headers),
+    widths.map(w => '-'.repeat(w)).join('  '),
+    ...rows.map(formatRow),
+  ].join('\n');
 }
 
 function emptyResult(): CheckSizeResult {
@@ -186,7 +171,7 @@ export function checkBundleSize(): CheckSizeResult {
   });
 
   const passedChunks = evaluations.filter(e => e.passed).length;
-  const failedChunks = evaluations.filter(e => !e.passed).length;
+  const failedChunks = evaluations.length - passedChunks;
   const passed = failedChunks === 0;
 
   console.log('\nBundle Size Budget Report:');

@@ -23,7 +23,7 @@ export function getKFactor(
   const winnerScore = winner === 1 ? score.team1 : score.team2;
   const loserScore = winner === 1 ? score.team2 : score.team1;
 
-  let rawK = LevelTrackerConfig.K_MAX;
+  let rawK: number = LevelTrackerConfig.K_MAX;
   if (winnerScore <= 0) {
     rawK = LevelTrackerConfig.K_DEFAULT;
   } else {

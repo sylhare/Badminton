@@ -62,11 +62,8 @@ const CHIP_CLASS_BY_TIER: Record<CountTier, string> = {
 
 export const getChipClass = (count: number): string => CHIP_CLASS_BY_TIER[countTier(count)];
 
-export const hasEntries = (map?: Record<string, unknown> | null): boolean => {
-  if (!map) return false;
-  for (const _ in map) return true;
-  return false;
-};
+export const hasEntries = (map?: Record<string, unknown> | null): boolean =>
+  map != null && Object.keys(map).length > 0;
 
 function formatRepeatedPairs(
   playerNameMap: Map<string, string>,
@@ -136,13 +133,13 @@ export function computeDiagnostics(
   const repeatedTeammates = formatRepeatedPairs(playerNameMap, snapshot.teammateCountMap, '&');
   const repeatedOpponents = formatRepeatedPairs(playerNameMap, snapshot.opponentCountMap, 'vs');
 
-  const benchPlayers = Object.entries(snapshot.benchCountMap)
-    .map(([playerId, count]) => ({ player: playerNameMap.get(playerId) || 'removed', count }))
-    .sort((a, b) => b.count - a.count);
+  const toPlayerCounts = (map: Record<string, number>) =>
+    Object.entries(map)
+      .map(([id, count]) => ({ player: playerNameMap.get(id) || 'removed', count }))
+      .sort((a, b) => b.count - a.count);
 
-  const singlesPlayers = Object.entries(snapshot.singleCountMap)
-    .map(([playerId, count]) => ({ player: playerNameMap.get(playerId) || 'removed', count }))
-    .sort((a, b) => b.count - a.count);
+  const benchPlayers = toPlayerCounts(snapshot.benchCountMap);
+  const singlesPlayers = toPlayerCounts(snapshot.singleCountMap);
   const playersWithMultipleSingles = singlesPlayers.filter(p => p.count > 1).length;
 
   const warnings: DiagnosticItem[] = [];

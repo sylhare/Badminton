@@ -12,30 +12,6 @@ function cellValue(cell: RawCell): number | null {
   return Number.isNaN(n) ? null : n;
 }
 
-/** Sets won by each side across a list of sets. */
-function tally(sets: SetScore[]): SetScore {
-  let team1 = 0;
-  let team2 = 0;
-  for (const s of sets) {
-    if (s.team1 > s.team2) team1++;
-    else if (s.team2 > s.team1) team2++;
-  }
-  return { team1, team2 };
-}
-
-/** The side that took more sets; undefined on a tie or when nothing was scored. */
-function sideWithMoreSets(sets: SetScore[]): 1 | 2 | undefined {
-  const { team1, team2 } = tally(sets);
-  if (team1 > team2) return 1;
-  if (team2 > team1) return 2;
-  return undefined;
-}
-
-/** Sets needed to win a best-of-N match. */
-function setsToClinch(bestOf: number): number {
-  return Math.ceil(Math.max(1, bestOf) / 2);
-}
-
 /**
  * Walk the sets in order and stop as soon as one side clinches the majority
  * (ceil(bestOf/2)): a best-of-3 ends 2–0 or 2–1, never 3–0. Returns the winner
@@ -43,7 +19,7 @@ function setsToClinch(bestOf: number): number {
  * impossible and dropped.
  */
 function clinchInOrder(sets: SetScore[], bestOf: number): { winner: 1 | 2; sets: SetScore[] } | null {
-  const need = setsToClinch(bestOf);
+  const need = Math.ceil(Math.max(1, bestOf) / 2);
   let team1 = 0;
   let team2 = 0;
   for (let i = 0; i < sets.length; i++) {
@@ -90,17 +66,15 @@ export class MatchScore {
     const cells = rawSets.map(s => ({ team1: cellValue(s.team1), team2: cellValue(s.team2) }));
     if (Math.max(1, bestOf) === 1) {
       const raw = cells[0] ?? { team1: null, team2: null };
-      const d = MatchScore.defaultSingle(clicked, setSize);
-      const winnerRaw = clicked === 1 ? raw.team1 : raw.team2;
-      const loserRaw = clicked === 1 ? raw.team2 : raw.team1;
-      const winnerDefault = clicked === 1 ? d.team1 : d.team2;
-      const loserDefault = clicked === 1 ? d.team2 : d.team1;
-      const winScore = winnerRaw ?? winnerDefault;
-      const loseScore = loserRaw ?? (winScore > setSize ? winScore - 2 : Math.min(loserDefault, Math.max(0, winScore - 1)));
-      const set: SetScore = clicked === 1
-        ? { team1: winScore, team2: loseScore }
-        : { team1: loseScore, team2: winScore };
-      return new MatchScore([set], sideWithMoreSets([set]) ?? clicked);
+      const [winnerRaw, loserRaw] = clicked === 1 ? [raw.team1, raw.team2] : [raw.team2, raw.team1];
+      const winScore = winnerRaw ?? setSize;
+      const loseDefault = Math.max(0, setSize - 3);
+      const loseScore = loserRaw ?? (winScore > setSize ? winScore - 2 : Math.min(loseDefault, Math.max(0, winScore - 1)));
+      const set: SetScore = clicked === 1 ? { team1: winScore, team2: loseScore } : { team1: loseScore, team2: winScore };
+      let winner: 1 | 2 = clicked;
+      if (set.team1 > set.team2) winner = 1;
+      else if (set.team2 > set.team1) winner = 2;
+      return new MatchScore([set], winner);
     }
     const sets = cells
       .filter(s => s.team1 !== null || s.team2 !== null)
@@ -128,15 +102,24 @@ export class MatchScore {
 
   /** Sets won by each side. */
   setsWon(): SetScore {
-    return tally(this.sets);
+    let team1 = 0;
+    let team2 = 0;
+    for (const s of this.sets) {
+      if (s.team1 > s.team2) team1++;
+      else if (s.team2 > s.team1) team2++;
+    }
+    return { team1, team2 };
   }
 
   /** Total points scored by each side across every set. */
   points(): SetScore {
-    return this.sets.reduce(
-      (acc, s) => ({ team1: acc.team1 + s.team1, team2: acc.team2 + s.team2 }),
-      { team1: 0, team2: 0 },
-    );
+    let team1 = 0;
+    let team2 = 0;
+    for (const s of this.sets) {
+      team1 += s.team1;
+      team2 += s.team2;
+    }
+    return { team1, team2 };
   }
 
   /**
@@ -146,8 +129,8 @@ export class MatchScore {
    */
   averagePointMargin(): number {
     if (!this.sets.length) return 0;
-    const total = this.points();
-    return Math.round((total.team1 - total.team2) / this.sets.length);
+    const { team1, team2 } = this.points();
+    return Math.round((team1 - team2) / this.sets.length);
   }
 
   /** Render the sets as "21 – 14, 18 – 21", or null when nothing was scored. */
@@ -161,8 +144,8 @@ export class MatchScore {
    */
   eloScore(): SetScore | undefined {
     if (!this.sets.length) return undefined;
-    const total = this.points();
+    const { team1, team2 } = this.points();
     const n = this.sets.length;
-    return { team1: Math.round(total.team1 / n), team2: Math.round(total.team2 / n) };
+    return { team1: Math.round(team1 / n), team2: Math.round(team2 / n) };
   }
 }

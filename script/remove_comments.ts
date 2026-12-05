@@ -33,22 +33,20 @@ export function removeComments(content: string): string {
             out += c;
             i++;
             while (i < n) {
-                const ch = content[i];
+                const ch = content[i++];
                 out += ch;
-                i++;
                 if (ch === '\\' && i < n) {
-                    out += content[i];
-                    i++;
-                    continue;
+                    out += content[i++];
+                } else if (ch === c) {
+                    break;
                 }
-                if (ch === c) break;
             }
             continue;
         }
 
         if (c === '/' && content[i + 1] === '*') {
             const isJsDoc = content[i + 2] === '*';
-            const isJsx = out.length > 0 && out[out.length - 1] === '{';
+            const isJsx = out.endsWith('{');
             let j = i + 2;
             while (j < n && !(content[j] === '*' && content[j + 1] === '/')) j++;
             const end = Math.min(j + 2, n);
@@ -59,20 +57,12 @@ export function removeComments(content: string): string {
 
         if (c === '/' && content[i + 1] === '/') {
             if (content[i + 2] === '/') {
-                while (i < n && content[i] !== '\n') { out += content[i]; i++; }
-                continue;
-            }
-            const prev = out[out.length - 1];
-            const prevPrev = out[out.length - 2];
-            const isUrlScheme = prev === ':' && prevPrev !== undefined && /[a-z]/i.test(prevPrev);
-            if (isUrlScheme) {
-                out += c;
-                i++;
+                while (i < n && content[i] !== '\n') out += content[i++];
                 continue;
             }
             const lineStart = out.lastIndexOf('\n') + 1;
             if (out.slice(lineStart).trim() !== '') {
-                out = out.slice(0, lineStart) + out.slice(lineStart).replace(/[ \t]+$/, '');
+                out = out.slice(0, lineStart) + out.slice(lineStart).trimEnd();
             }
             while (i < n && content[i] !== '\n') i++;
             continue;
@@ -103,33 +93,30 @@ function processFile(filePath: string): void {
 }
 
 /** Recursively strips comments from every matching source file under `dir`, skipping node_modules and .git. */
-function walkDirectory(dir: string, extensions = ['.ts', '.tsx', 'cjs', '.js', '.jsx']): void {
-    const files = fs.readdirSync(dir);
+function walkDirectory(dir: string, extensions = ['.ts', '.tsx', '.cjs', '.js', '.jsx']): void {
+    const entries = fs.readdirSync(dir, { withFileTypes: true });
 
-    for (const file of files) {
-        const filePath = path.join(dir, file);
-        const stat = fs.statSync(filePath);
+    for (const entry of entries) {
+        const entryPath = path.join(dir, entry.name);
 
-        if (stat.isDirectory() && file !== 'node_modules' && file !== '.git') {
-            walkDirectory(filePath, extensions);
-        } else if (stat.isFile() && extensions.some(ext => file.endsWith(ext))) {
-            processFile(filePath);
+        if (entry.isDirectory() && entry.name !== 'node_modules' && entry.name !== '.git') {
+            walkDirectory(entryPath, extensions);
+        } else if (entry.isFile() && extensions.some(ext => entry.name.endsWith(ext))) {
+            processFile(entryPath);
         }
     }
 }
 
 /** CLI entry point: strips comments from the given file/dir paths (defaulting to ./tests). */
 function main(): void {
-    const directories = process.argv.slice(2);
-    if (directories.length === 0) {
-        directories.push('./tests');
-    }
+    const targets = process.argv.slice(2);
+    const directories = targets.length > 0 ? targets : ['./tests'];
 
     console.log(`Removing comments from: ${directories.join(', ')}`);
-    directories.forEach(dir => {
+    for (const dir of directories) {
         if (!fs.existsSync(dir)) {
             console.warn(`Path does not exist: ${dir}`);
-            return;
+            continue;
         }
         const stat = fs.statSync(dir);
         if (stat.isDirectory()) {
@@ -137,7 +124,7 @@ function main(): void {
         } else if (stat.isFile()) {
             processFile(dir);
         }
-    });
+    }
 
     console.log('Comment removal complete!');
 }

@@ -99,4 +99,15 @@ describe('SinglesGraph Component', () => {
 
     expect(counts[0]).toBe('5×');
   });
+
+  it('scales bubble size based on count relative to max', () => {
+    const data = { '1': 1, '2': 5 };
+    render(<SinglesGraph singlesData={data} getPlayerName={mockGetPlayerName} />);
+
+    const mainCircles = graphAssertions.getNodeCircles();
+    const radii = mainCircles.map(c => Number(c.getAttribute('r')));
+
+    expect(radii.length).toBe(2);
+    expect(Math.max(...radii)).toBeGreaterThan(Math.min(...radii));
+  });
 });

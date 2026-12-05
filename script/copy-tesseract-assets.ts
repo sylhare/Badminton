@@ -29,29 +29,27 @@ const CORE_VARIANTS = [
   'tesseract-core-relaxedsimd-lstm',
 ];
 
-function copy(from: string, toName: string): void {
-  if (!fs.existsSync(from)) {
-    throw new Error(`Missing Tesseract asset: ${from} (is the dependency installed?)`);
-  }
-  fs.copyFileSync(from, path.join(OUT_DIR, toName));
-  console.log(`  ✓ ${toName}`);
-}
+const ASSETS = [
+  'node_modules/tesseract.js/dist/worker.min.js',
+  ...CORE_VARIANTS.flatMap(v => [
+    `node_modules/tesseract.js-core/${v}.wasm`,
+    `node_modules/tesseract.js-core/${v}.wasm.js`,
+  ]),
+  'node_modules/@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz',
+];
 
 export function copyTesseractAssets(): void {
   fs.mkdirSync(OUT_DIR, { recursive: true });
 
-  copy(path.join(ROOT, 'node_modules/tesseract.js/dist/worker.min.js'), 'worker.min.js');
-
-  for (const variant of CORE_VARIANTS) {
-    const dir = path.join(ROOT, 'node_modules/tesseract.js-core');
-    copy(path.join(dir, `${variant}.wasm`), `${variant}.wasm`);
-    copy(path.join(dir, `${variant}.wasm.js`), `${variant}.wasm.js`);
+  for (const asset of ASSETS) {
+    const src = path.join(ROOT, asset);
+    if (!fs.existsSync(src)) {
+      throw new Error(`Missing Tesseract asset: ${src} (is the dependency installed?)`);
+    }
+    const name = path.basename(src);
+    fs.copyFileSync(src, path.join(OUT_DIR, name));
+    console.log(`  ✓ ${name}`);
   }
-
-  copy(
-    path.join(ROOT, 'node_modules/@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz'),
-    'eng.traineddata.gz',
-  );
 
   console.log(`Tesseract assets copied to ${path.relative(ROOT, OUT_DIR)}`);
 }

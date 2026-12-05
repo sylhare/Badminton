@@ -13,13 +13,10 @@ describe('PlayerList Component', () => {
   const mockClearAll = vi.fn();
   const mockResetAlgorithm = vi.fn();
 
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
-
-  it('displays all players in the list', () => {
-    const players = createMockPlayers(3);
-
+  const renderPlayerList = (
+    players: Parameters<typeof PlayerList>[0]['players'],
+    overrides?: Partial<Parameters<typeof PlayerList>[0]>,
+  ) =>
     render(
       <PlayerList
         players={players}
@@ -27,8 +24,18 @@ describe('PlayerList Component', () => {
         onRemovePlayer={mockRemove}
         onClearAllPlayers={mockClearAll}
         onResetAlgorithm={mockResetAlgorithm}
+        {...overrides}
       />,
     );
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('displays all players in the list', () => {
+    const players = createMockPlayers(3);
+
+    renderPlayerList(players);
 
     expect(screen.getByText('Player 1')).toBeInTheDocument();
     expect(screen.getByText('Player 2')).toBeInTheDocument();
@@ -42,15 +49,7 @@ describe('PlayerList Component', () => {
       { id: '3', name: 'Absent Player 1', isPresent: false },
     ];
 
-    render(
-      <PlayerList
-        players={players}
-        onPlayerToggle={mockToggle}
-        onRemovePlayer={mockRemove}
-        onClearAllPlayers={mockClearAll}
-        onResetAlgorithm={mockResetAlgorithm}
-      />,
-    );
+    renderPlayerList(players);
 
     expect(screen.getByText('2')).toBeInTheDocument();
     expect(screen.getByText('1')).toBeInTheDocument();
@@ -60,15 +59,7 @@ describe('PlayerList Component', () => {
   it('calls onPlayerToggle when toggle presence button is clicked', async () => {
     const players = createMockPlayers(1);
 
-    render(
-      <PlayerList
-        players={players}
-        onPlayerToggle={mockToggle}
-        onRemovePlayer={mockRemove}
-        onClearAllPlayers={mockClearAll}
-        onResetAlgorithm={mockResetAlgorithm}
-      />,
-    );
+    renderPlayerList(players);
 
     const toggleButton = screen.getByTestId('toggle-presence-player-0');
     await user.click(toggleButton);
@@ -82,15 +73,7 @@ describe('PlayerList Component', () => {
       { id: '2', name: 'Absent Player', isPresent: false },
     ];
 
-    render(
-      <PlayerList
-        players={players}
-        onPlayerToggle={mockToggle}
-        onRemovePlayer={mockRemove}
-        onClearAllPlayers={mockClearAll}
-        onResetAlgorithm={mockResetAlgorithm}
-      />,
-    );
+    renderPlayerList(players);
 
     const presentToggle = screen.getByTestId('toggle-presence-1');
     const absentToggle = screen.getByTestId('toggle-presence-2');
@@ -110,15 +93,7 @@ describe('PlayerList Component', () => {
       { id: '4', name: 'Player D', isPresent: false },
     ];
 
-    render(
-      <PlayerList
-        players={players}
-        onPlayerToggle={mockToggle}
-        onRemovePlayer={mockRemove}
-        onClearAllPlayers={mockClearAll}
-        onResetAlgorithm={mockResetAlgorithm}
-      />,
-    );
+    renderPlayerList(players);
 
     expect(screen.getByText('Player A')).toBeInTheDocument();
     expect(screen.getByText('Player B')).toBeInTheDocument();
@@ -133,15 +108,7 @@ describe('PlayerList Component', () => {
   it('opens removal modal when remove button is clicked', async () => {
     const players = createMockPlayers(1);
 
-    render(
-      <PlayerList
-        players={players}
-        onPlayerToggle={mockToggle}
-        onRemovePlayer={mockRemove}
-        onClearAllPlayers={mockClearAll}
-        onResetAlgorithm={mockResetAlgorithm}
-      />,
-    );
+    renderPlayerList(players);
 
     const removeButton = screen.getByTitle('Delete player permanently');
     await user.click(removeButton);
@@ -156,29 +123,13 @@ describe('PlayerList Component', () => {
     it('shows clear all button when there are players', () => {
       const players = createMockPlayers(2);
 
-      render(
-        <PlayerList
-          players={players}
-          onPlayerToggle={mockToggle}
-          onRemovePlayer={mockRemove}
-          onClearAllPlayers={mockClearAll}
-          onResetAlgorithm={mockResetAlgorithm}
-        />,
-      );
+      renderPlayerList(players);
 
       expect(screen.getByRole('button', { name: /clear all players/i })).toBeInTheDocument();
     });
 
     it('does not show clear all button when there are no players', () => {
-      render(
-        <PlayerList
-          players={[]}
-          onPlayerToggle={mockToggle}
-          onRemovePlayer={mockRemove}
-          onClearAllPlayers={mockClearAll}
-          onResetAlgorithm={mockResetAlgorithm}
-        />,
-      );
+      renderPlayerList([]);
 
       expect(screen.queryByRole('button', { name: /clear all players/i })).not.toBeInTheDocument();
     });
@@ -186,15 +137,7 @@ describe('PlayerList Component', () => {
     it('opens confirmation modal when clear all button is clicked', async () => {
       const players = createMockPlayers(2);
 
-      render(
-        <PlayerList
-          players={players}
-          onPlayerToggle={mockToggle}
-          onRemovePlayer={mockRemove}
-          onClearAllPlayers={mockClearAll}
-          onResetAlgorithm={mockResetAlgorithm}
-        />,
-      );
+      renderPlayerList(players);
 
       const clearButton = screen.getByRole('button', { name: /clear all players/i });
       await user.click(clearButton);
@@ -208,15 +151,7 @@ describe('PlayerList Component', () => {
     it('calls onClearAllPlayers when confirmation is accepted', async () => {
       const players = createMockPlayers(2);
 
-      render(
-        <PlayerList
-          players={players}
-          onPlayerToggle={mockToggle}
-          onRemovePlayer={mockRemove}
-          onClearAllPlayers={mockClearAll}
-          onResetAlgorithm={mockResetAlgorithm}
-        />,
-      );
+      renderPlayerList(players);
 
       const clearButton = screen.getByRole('button', { name: /clear all players/i });
       await user.click(clearButton);
@@ -232,15 +167,7 @@ describe('PlayerList Component', () => {
     it('does not call onClearAllPlayers when confirmation is cancelled', async () => {
       const players = createMockPlayers(2);
 
-      render(
-        <PlayerList
-          players={players}
-          onPlayerToggle={mockToggle}
-          onRemovePlayer={mockRemove}
-          onClearAllPlayers={mockClearAll}
-          onResetAlgorithm={mockResetAlgorithm}
-        />,
-      );
+      renderPlayerList(players);
 
       const clearButton = screen.getByRole('button', { name: /clear all players/i });
       await user.click(clearButton);
@@ -256,15 +183,7 @@ describe('PlayerList Component', () => {
     it('closes modal when clicking the X button', async () => {
       const players = createMockPlayers(1);
 
-      render(
-        <PlayerList
-          players={players}
-          onPlayerToggle={mockToggle}
-          onRemovePlayer={mockRemove}
-          onClearAllPlayers={mockClearAll}
-          onResetAlgorithm={mockResetAlgorithm}
-        />,
-      );
+      renderPlayerList(players);
 
       const clearButton = screen.getByRole('button', { name: /clear all players/i });
       await user.click(clearButton);
@@ -281,15 +200,7 @@ describe('PlayerList Component', () => {
     it('has proper tooltip on clear all button', () => {
       const players = createMockPlayers(1);
 
-      render(
-        <PlayerList
-          players={players}
-          onPlayerToggle={mockToggle}
-          onRemovePlayer={mockRemove}
-          onClearAllPlayers={mockClearAll}
-          onResetAlgorithm={mockResetAlgorithm}
-        />,
-      );
+      renderPlayerList(players);
 
       const clearButton = screen.getByRole('button', { name: /clear all players/i });
       expect(clearButton).toHaveAttribute('title', 'Remove all players and reset scores');
@@ -307,16 +218,7 @@ describe('PlayerList Component', () => {
       const players = createMockPlayers(2);
       const benchCounts = new Map([['player-0', 5], ['player-1', 3]]);
 
-      render(
-        <PlayerList
-          players={players}
-          onPlayerToggle={mockToggle}
-          onRemovePlayer={mockRemove}
-          onClearAllPlayers={mockClearAll}
-          onResetAlgorithm={mockResetAlgorithm}
-          benchCounts={benchCounts}
-        />,
-      );
+      renderPlayerList(players, { benchCounts });
 
       const benchCount0 = screen.getByTestId('bench-count-player-0');
       const benchCount1 = screen.getByTestId('bench-count-player-1');
@@ -328,16 +230,7 @@ describe('PlayerList Component', () => {
       const players = createMockPlayers(1);
       const benchCounts = new Map<string, number>();
 
-      render(
-        <PlayerList
-          players={players}
-          onPlayerToggle={mockToggle}
-          onRemovePlayer={mockRemove}
-          onClearAllPlayers={mockClearAll}
-          onResetAlgorithm={mockResetAlgorithm}
-          benchCounts={benchCounts}
-        />,
-      );
+      renderPlayerList(players, { benchCounts });
 
       const benchCount = screen.getByTestId('bench-count-player-0');
       expect(benchCount).toBeInTheDocument();
@@ -347,16 +240,7 @@ describe('PlayerList Component', () => {
     it('shows bench next toggle for present players', () => {
       const players = createMockPlayers(2);
 
-      render(
-        <PlayerList
-          players={players}
-          onPlayerToggle={mockToggle}
-          onRemovePlayer={mockRemove}
-          onClearAllPlayers={mockClearAll}
-          onResetAlgorithm={mockResetAlgorithm}
-          onToggleForceBench={mockToggleForceBench}
-        />,
-      );
+      renderPlayerList(players, { onToggleForceBench: mockToggleForceBench });
 
       expect(screen.getAllByText('Bench next')).toHaveLength(2);
     });
@@ -368,16 +252,7 @@ describe('PlayerList Component', () => {
       ];
       const benchCounts = new Map([['present-1', 2], ['absent-1', 3]]);
 
-      render(
-        <PlayerList
-          players={players}
-          onPlayerToggle={mockToggle}
-          onRemovePlayer={mockRemove}
-          onClearAllPlayers={mockClearAll}
-          onResetAlgorithm={mockResetAlgorithm}
-          benchCounts={benchCounts}
-        />,
-      );
+      renderPlayerList(players, { benchCounts });
 
       expect(screen.getByTestId('bench-count-present-1')).toBeInTheDocument();
       expect(screen.queryByTestId('bench-count-absent-1')).not.toBeInTheDocument();
@@ -387,16 +262,7 @@ describe('PlayerList Component', () => {
     it('calls onToggleForceBench when toggle is clicked', async () => {
       const players = createMockPlayers(1);
 
-      render(
-        <PlayerList
-          players={players}
-          onPlayerToggle={mockToggle}
-          onRemovePlayer={mockRemove}
-          onClearAllPlayers={mockClearAll}
-          onResetAlgorithm={mockResetAlgorithm}
-          onToggleForceBench={mockToggleForceBench}
-        />,
-      );
+      renderPlayerList(players, { onToggleForceBench: mockToggleForceBench });
 
       const checkbox = screen.getByTestId('force-bench-player-0');
       await user.click(checkbox);
@@ -408,17 +274,10 @@ describe('PlayerList Component', () => {
       const players = createMockPlayers(2);
       const forceBenchPlayerIds = new Set(['player-0']);
 
-      render(
-        <PlayerList
-          players={players}
-          onPlayerToggle={mockToggle}
-          onRemovePlayer={mockRemove}
-          onClearAllPlayers={mockClearAll}
-          onResetAlgorithm={mockResetAlgorithm}
-          forceBenchPlayerIds={forceBenchPlayerIds}
-          onToggleForceBench={mockToggleForceBench}
-        />,
-      );
+      renderPlayerList(players, {
+        forceBenchPlayerIds,
+        onToggleForceBench: mockToggleForceBench,
+      });
 
       const checkbox0 = screen.getByTestId('force-bench-player-0') as HTMLInputElement;
       const checkbox1 = screen.getByTestId('force-bench-player-1') as HTMLInputElement;
@@ -431,17 +290,10 @@ describe('PlayerList Component', () => {
       const players = createMockPlayers(1);
       const forceBenchPlayerIds = new Set(['player-0']);
 
-      render(
-        <PlayerList
-          players={players}
-          onPlayerToggle={mockToggle}
-          onRemovePlayer={mockRemove}
-          onClearAllPlayers={mockClearAll}
-          onResetAlgorithm={mockResetAlgorithm}
-          forceBenchPlayerIds={forceBenchPlayerIds}
-          onToggleForceBench={mockToggleForceBench}
-        />,
-      );
+      renderPlayerList(players, {
+        forceBenchPlayerIds,
+        onToggleForceBench: mockToggleForceBench,
+      });
 
       const toggleSwitch = document.querySelector('.toggle-switch');
       expect(toggleSwitch).toHaveClass('active');
@@ -450,15 +302,7 @@ describe('PlayerList Component', () => {
     it('always adds with-bench-info class to player items', () => {
       const players = createMockPlayers(1);
 
-      render(
-        <PlayerList
-          players={players}
-          onPlayerToggle={mockToggle}
-          onRemovePlayer={mockRemove}
-          onClearAllPlayers={mockClearAll}
-          onResetAlgorithm={mockResetAlgorithm}
-        />,
-      );
+      renderPlayerList(players);
 
       const playerItem = document.querySelector('.player-item');
       expect(playerItem).toHaveClass('with-bench-info');
@@ -469,15 +313,7 @@ describe('PlayerList Component', () => {
     it('calls onRemovePlayer when confirm remove is clicked', async () => {
       const players = createMockPlayers(1);
 
-      render(
-        <PlayerList
-          players={players}
-          onPlayerToggle={mockToggle}
-          onRemovePlayer={mockRemove}
-          onClearAllPlayers={mockClearAll}
-          onResetAlgorithm={mockResetAlgorithm}
-        />,
-      );
+      renderPlayerList(players);
 
       const removeButton = screen.getByTitle('Delete player permanently');
       await user.click(removeButton);
@@ -492,15 +328,7 @@ describe('PlayerList Component', () => {
     it('calls onPlayerToggle when mark as absent is clicked', async () => {
       const players = [{ id: 'test-1', name: 'Test Player', isPresent: true }];
 
-      render(
-        <PlayerList
-          players={players}
-          onPlayerToggle={mockToggle}
-          onRemovePlayer={mockRemove}
-          onClearAllPlayers={mockClearAll}
-          onResetAlgorithm={mockResetAlgorithm}
-        />,
-      );
+      renderPlayerList(players);
 
       const removeButton = screen.getByTestId('remove-player-test-1');
       await user.click(removeButton);
@@ -516,15 +344,7 @@ describe('PlayerList Component', () => {
     it('closes modal when X button is clicked', async () => {
       const players = createMockPlayers(1);
 
-      render(
-        <PlayerList
-          players={players}
-          onPlayerToggle={mockToggle}
-          onRemovePlayer={mockRemove}
-          onClearAllPlayers={mockClearAll}
-          onResetAlgorithm={mockResetAlgorithm}
-        />,
-      );
+      renderPlayerList(players);
 
       const removeButton = screen.getByTitle('Delete player permanently');
       await user.click(removeButton);
@@ -540,15 +360,7 @@ describe('PlayerList Component', () => {
     it('closes modal when clicking on overlay', async () => {
       const players = createMockPlayers(1);
 
-      render(
-        <PlayerList
-          players={players}
-          onPlayerToggle={mockToggle}
-          onRemovePlayer={mockRemove}
-          onClearAllPlayers={mockClearAll}
-          onResetAlgorithm={mockResetAlgorithm}
-        />,
-      );
+      renderPlayerList(players);
 
       const removeButton = screen.getByTitle('Delete player permanently');
       await user.click(removeButton);
@@ -566,15 +378,7 @@ describe('PlayerList Component', () => {
         { id: '2', name: 'Bob Smith', isPresent: true },
       ];
 
-      render(
-        <PlayerList
-          players={players}
-          onPlayerToggle={mockToggle}
-          onRemovePlayer={mockRemove}
-          onClearAllPlayers={mockClearAll}
-          onResetAlgorithm={mockResetAlgorithm}
-        />,
-      );
+      renderPlayerList(players);
 
       const removeButton = screen.getByTestId('remove-player-2');
       await user.click(removeButton);
@@ -595,49 +399,28 @@ describe('PlayerList Component', () => {
     });
 
     it('shows smart engine toggle unchecked when isSmartEngineEnabled is false', () => {
-      render(
-        <PlayerList
-          players={createMockPlayers(1)}
-          onPlayerToggle={mockToggle}
-          onRemovePlayer={mockRemove}
-          onClearAllPlayers={mockClearAll}
-          onResetAlgorithm={mockResetAlgorithm}
-          onToggleSmartEngine={mockOnToggleSmartEngine}
-        />,
-      );
+      renderPlayerList(createMockPlayers(1), {
+        onToggleSmartEngine: mockOnToggleSmartEngine,
+      });
 
       const toggle = screen.getByTestId('smart-engine-toggle') as HTMLInputElement;
       expect(toggle.checked).toBe(false);
     });
 
     it('shows smart engine toggle checked when isSmartEngineEnabled is true', () => {
-      render(
-        <PlayerList
-          players={createMockPlayers(1)}
-          onPlayerToggle={mockToggle}
-          onRemovePlayer={mockRemove}
-          onClearAllPlayers={mockClearAll}
-          onResetAlgorithm={mockResetAlgorithm}
-          onToggleSmartEngine={mockOnToggleSmartEngine}
-          isSmartEngineEnabled={true}
-        />,
-      );
+      renderPlayerList(createMockPlayers(1), {
+        onToggleSmartEngine: mockOnToggleSmartEngine,
+        isSmartEngineEnabled: true,
+      });
 
       const toggle = screen.getByTestId('smart-engine-toggle') as HTMLInputElement;
       expect(toggle.checked).toBe(true);
     });
 
     it('calls onToggleSmartEngine when toggle is clicked', async () => {
-      render(
-        <PlayerList
-          players={createMockPlayers(1)}
-          onPlayerToggle={mockToggle}
-          onRemovePlayer={mockRemove}
-          onClearAllPlayers={mockClearAll}
-          onResetAlgorithm={mockResetAlgorithm}
-          onToggleSmartEngine={mockOnToggleSmartEngine}
-        />,
-      );
+      renderPlayerList(createMockPlayers(1), {
+        onToggleSmartEngine: mockOnToggleSmartEngine,
+      });
 
       const toggle = screen.getByTestId('smart-engine-toggle');
       await user.click(toggle);
@@ -656,17 +439,10 @@ describe('PlayerList Component', () => {
     it('opens PlayerEditModal when player name is clicked with smart engine enabled', async () => {
       const players = [createMockPlayer({ id: 'edit-p', name: 'Alice', isPresent: true })];
 
-      render(
-        <PlayerList
-          players={players}
-          onPlayerToggle={mockToggle}
-          onRemovePlayer={mockRemove}
-          onClearAllPlayers={mockClearAll}
-          onResetAlgorithm={mockResetAlgorithm}
-          onUpdatePlayer={mockOnUpdatePlayer}
-          isSmartEngineEnabled={true}
-        />,
-      );
+      renderPlayerList(players, {
+        onUpdatePlayer: mockOnUpdatePlayer,
+        isSmartEngineEnabled: true,
+      });
 
       const nameSpan = screen.getByTestId('player-name-edit-p');
       await user.click(nameSpan);
@@ -677,16 +453,9 @@ describe('PlayerList Component', () => {
     it('does not open edit modal when smart engine is disabled', async () => {
       const players = [createMockPlayer({ id: 'edit-p', name: 'Alice', isPresent: true })];
 
-      render(
-        <PlayerList
-          players={players}
-          onPlayerToggle={mockToggle}
-          onRemovePlayer={mockRemove}
-          onClearAllPlayers={mockClearAll}
-          onResetAlgorithm={mockResetAlgorithm}
-          onUpdatePlayer={mockOnUpdatePlayer}
-        />,
-      );
+      renderPlayerList(players, {
+        onUpdatePlayer: mockOnUpdatePlayer,
+      });
 
       const nameSpan = screen.getByTestId('player-name-edit-p');
       await user.click(nameSpan);
@@ -701,16 +470,9 @@ describe('PlayerList Component', () => {
         createMockPlayer({ id: 'p1', name: 'Alice', isPresent: true, gender: 'F', level: 80 }),
       ];
 
-      render(
-        <PlayerList
-          players={players}
-          onPlayerToggle={mockToggle}
-          onRemovePlayer={mockRemove}
-          onClearAllPlayers={mockClearAll}
-          onResetAlgorithm={mockResetAlgorithm}
-          isSmartEngineEnabled={true}
-        />,
-      );
+      renderPlayerList(players, {
+        isSmartEngineEnabled: true,
+      });
 
       expect(screen.getByTestId('player-badge-p1')).toBeInTheDocument();
     });
@@ -720,15 +482,7 @@ describe('PlayerList Component', () => {
         createMockPlayer({ id: 'p1', name: 'Alice', isPresent: true, gender: 'F', level: 80 }),
       ];
 
-      render(
-        <PlayerList
-          players={players}
-          onPlayerToggle={mockToggle}
-          onRemovePlayer={mockRemove}
-          onClearAllPlayers={mockClearAll}
-          onResetAlgorithm={mockResetAlgorithm}
-        />,
-      );
+      renderPlayerList(players);
 
       expect(screen.queryByTestId('player-badge-p1')).not.toBeInTheDocument();
     });
@@ -738,16 +492,9 @@ describe('PlayerList Component', () => {
         createMockPlayer({ id: 'p1', name: 'Alice', isPresent: true }),
       ];
 
-      render(
-        <PlayerList
-          players={players}
-          onPlayerToggle={mockToggle}
-          onRemovePlayer={mockRemove}
-          onClearAllPlayers={mockClearAll}
-          onResetAlgorithm={mockResetAlgorithm}
-          isSmartEngineEnabled={true}
-        />,
-      );
+      renderPlayerList(players, {
+        isSmartEngineEnabled: true,
+      });
 
       expect(screen.queryByTestId('player-badge-p1')).not.toBeInTheDocument();
     });
@@ -757,15 +504,7 @@ describe('PlayerList Component', () => {
     it('shows Reset Algorithm button when players exist', () => {
       const players = createMockPlayers(2);
 
-      render(
-        <PlayerList
-          players={players}
-          onPlayerToggle={mockToggle}
-          onRemovePlayer={mockRemove}
-          onClearAllPlayers={mockClearAll}
-          onResetAlgorithm={mockResetAlgorithm}
-        />,
-      );
+      renderPlayerList(players);
 
       expect(screen.getByTestId('reset-algorithm-button')).toBeInTheDocument();
       expect(screen.getByText('Reset Algorithm')).toBeInTheDocument();
@@ -774,15 +513,7 @@ describe('PlayerList Component', () => {
     it('has proper tooltip on reset algorithm button', () => {
       const players = createMockPlayers(1);
 
-      render(
-        <PlayerList
-          players={players}
-          onPlayerToggle={mockToggle}
-          onRemovePlayer={mockRemove}
-          onClearAllPlayers={mockClearAll}
-          onResetAlgorithm={mockResetAlgorithm}
-        />,
-      );
+      renderPlayerList(players);
 
       const resetButton = screen.getByTestId('reset-algorithm-button');
       expect(resetButton).toHaveAttribute('title', 'Reset who played with who history (keeps all players)');
@@ -791,15 +522,7 @@ describe('PlayerList Component', () => {
     it('calls onResetAlgorithm when Reset Algorithm is confirmed', async () => {
       const players = createMockPlayers(2);
 
-      render(
-        <PlayerList
-          players={players}
-          onPlayerToggle={mockToggle}
-          onRemovePlayer={mockRemove}
-          onClearAllPlayers={mockClearAll}
-          onResetAlgorithm={mockResetAlgorithm}
-        />,
-      );
+      renderPlayerList(players);
 
       const resetButton = screen.getByTestId('reset-algorithm-button');
       await user.click(resetButton);
@@ -816,15 +539,7 @@ describe('PlayerList Component', () => {
     it('does not call onResetAlgorithm when Reset Algorithm is canceled', async () => {
       const players = createMockPlayers(2);
 
-      render(
-        <PlayerList
-          players={players}
-          onPlayerToggle={mockToggle}
-          onRemovePlayer={mockRemove}
-          onClearAllPlayers={mockClearAll}
-          onResetAlgorithm={mockResetAlgorithm}
-        />,
-      );
+      renderPlayerList(players);
 
       const resetButton = screen.getByTestId('reset-algorithm-button');
       await user.click(resetButton);

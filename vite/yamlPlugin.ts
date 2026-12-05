@@ -15,10 +15,10 @@ export function flattenKeys(obj: unknown, prefix = ''): Record<string, string> {
   if (obj && typeof obj === 'object' && !Array.isArray(obj)) {
     for (const [key, value] of Object.entries(obj)) {
       const fullKey = prefix ? `${prefix}.${key}` : key;
-      if (typeof value === 'object' && value !== null && !Array.isArray(value)) {
+      if (value && typeof value === 'object' && !Array.isArray(value)) {
         Object.assign(result, flattenKeys(value, fullKey));
       } else {
-        result[fullKey] = typeof value === 'string' ? value : String(value ?? '');
+        result[fullKey] = String(value ?? '');
       }
     }
   }
@@ -27,7 +27,7 @@ export function flattenKeys(obj: unknown, prefix = ''): Record<string, string> {
 
 export function validateNonEmptyStrings(flat: Record<string, string>, filePath: string): void {
   for (const [key, value] of Object.entries(flat)) {
-    if (typeof value !== 'string' || value.trim().length === 0) {
+    if (typeof value !== 'string' || !value.trim()) {
       throw new Error(`Locale value for key "${key}" in "${filePath}" must be a non-empty string.`);
     }
   }
@@ -41,17 +41,14 @@ export function validateParity(
   const localeKeys = new Set(Object.keys(localeFlat));
   const enKeys = new Set(Object.keys(enFlat));
 
-  const missingKeys = [...enKeys].filter(k => !localeKeys.has(k)).sort();
-  const extraKeys = [...localeKeys].filter(k => !enKeys.has(k)).sort();
+  const missing = [...enKeys].filter(k => !localeKeys.has(k)).sort();
+  const extra = [...localeKeys].filter(k => !enKeys.has(k)).sort();
 
-  if (missingKeys.length > 0 || extraKeys.length > 0) {
-    const details: string[] = [];
-    if (missingKeys.length > 0) {
-      details.push(`Missing keys:\n  - ${missingKeys.join('\n  - ')}`);
-    }
-    if (extraKeys.length > 0) {
-      details.push(`Extra keys:\n  - ${extraKeys.join('\n  - ')}`);
-    }
+  if (missing.length > 0 || extra.length > 0) {
+    const details = [
+      missing.length > 0 && `Missing keys:\n  - ${missing.join('\n  - ')}`,
+      extra.length > 0 && `Extra keys:\n  - ${extra.join('\n  - ')}`,
+    ].filter(Boolean);
     throw new Error(
       `Locale "${localeIdentifier}" does not match key parity with en.yml:\n${details.join('\n')}`,
     );
@@ -62,25 +59,22 @@ export function yamlPlugin(): Plugin {
   return {
     name: 'vite-plugin-yaml',
     transform(code, id) {
-      const cleanId = id.split('?')[0];
-      if (!cleanId.endsWith('.yml')) {
+      const [cleanId] = id.split('?');
+      if (!cleanId || !cleanId.endsWith('.yml')) {
         return null;
       }
 
-      const parsed = YAML.parse(code) as Record<string, any>;
+      const parsed = YAML.parse(code);
       const flat = flattenKeys(parsed);
       const normalizedPath = path.resolve(cleanId);
-      const rel = path.relative(localesDir, normalizedPath);
-      const isLocalesDir = !rel.startsWith('..') && !path.isAbsolute(rel);
+      const isLocalesDir = path.dirname(normalizedPath) === localesDir;
       const isEnFile = normalizedPath === enYmlPath;
 
       if (isLocalesDir) {
         validateNonEmptyStrings(flat, path.basename(cleanId));
 
         if (!isEnFile) {
-          if (this.addWatchFile) {
-            this.addWatchFile(enYmlPath);
-          }
+          this.addWatchFile?.(enYmlPath);
 
           let enContent: string;
           try {
@@ -89,8 +83,7 @@ export function yamlPlugin(): Plugin {
             throw new Error(`Could not read base English locale file at "${enYmlPath}".`);
           }
 
-          const enParsed = YAML.parse(enContent) as Record<string, any>;
-          const enFlat = flattenKeys(enParsed);
+          const enFlat = flattenKeys(YAML.parse(enContent));
           validateParity(flat, enFlat, path.basename(cleanId));
         }
       }

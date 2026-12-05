@@ -135,8 +135,7 @@ export function getWinnersFirstRoundLoser(
   const team2 = teams[2 * position + 1];
   if (!team1 || !team2) return null;
   const match = findMatchBetween(1, team1, team2, winnersMatches);
-  if (!match || match.winner === undefined) return null;
-  return loserOf(match);
+  return match?.winner !== undefined ? loserOf(match) : null;
 }
 
 export function getWBSemiFinalLosers(
@@ -165,14 +164,10 @@ export function getCBExpectedPool(
   const prevMatches = consolationMatches.filter(m => m.round === round - 1);
   const prevParticipantIds = new Set(prevMatches.flatMap(m => [m.team1.id, m.team2.id]));
 
-  const result: TournamentTeam[] = [];
-  for (const m of prevMatches) {
-    if (m.winner !== undefined) result.push(winnerOf(m));
-  }
-  for (const team of prevPool) {
-    if (!prevParticipantIds.has(team.id)) result.push(team);
-  }
-  return result;
+  return [
+    ...prevMatches.filter(m => m.winner !== undefined).map(winnerOf),
+    ...prevPool.filter(team => !prevParticipantIds.has(team.id)),
+  ];
 }
 
 export interface RoundHeader {
@@ -241,12 +236,9 @@ export abstract class Bracket {
   }
 
   protected buildRound(r: number, bracketSize: number): BracketNode[] {
-    const positions = positionsInRound(bracketSize, r);
-    const round: BracketNode[] = [];
-    for (let pos = 0; pos < positions; pos++) {
-      round.push(buildNode(r, pos, this._seeds, this._matches));
-    }
-    return round;
+    return Array.from({ length: positionsInRound(bracketSize, r) }, (_, pos) =>
+      buildNode(r, pos, this._seeds, this._matches),
+    );
   }
 
   totalRounds(): number {
@@ -259,11 +251,7 @@ export abstract class Bracket {
 
   computeTree(): BracketNode[][] {
     if (this._seeds.length < 2) return [];
-    const rounds: BracketNode[][] = [];
-    for (let r = 1; r <= this.totalRounds(); r++) {
-      rounds.push(this.roundNodes(r));
-    }
-    return rounds;
+    return Array.from({ length: this.totalRounds() }, (_, i) => this.roundNodes(i + 1));
   }
 }
 

@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import marimo
 
 __generated_with = "0.19.5"
@@ -8,21 +10,13 @@ app = marimo.App(width="medium")
 def _():
     import math
 
-    import importlib.util
-    import sys
-    from pathlib import Path
-
     import marimo as mo
+    import matplotlib.pyplot as plt
 
-    _utils_path = Path(__file__).parent / "utils" / "plotting.py"
-    _spec = importlib.util.spec_from_file_location("_plotting", _utils_path)
-    _mod = importlib.util.module_from_spec(_spec)
-    _spec.loader.exec_module(_mod)
-    setup_matplotlib = _mod.setup_matplotlib
-    fig_to_image = _mod.fig_to_image
+    from utils.plotting import fig_to_image, setup_matplotlib
 
     setup_matplotlib(__file__)
-    return fig_to_image, math, mo
+    return fig_to_image, math, mo, plt
 
 
 @app.cell(hide_code=True)
@@ -115,7 +109,7 @@ def _(math):
 
         wb_matches = []
         r1_losers = []
-        positions = {1: [None] * (bracket_size // 2)}
+        positions: dict[int, list[int | None]] = {1: [None] * (bracket_size // 2)}
 
         for pos in range(bracket_size // 2):
             s1 = seeds[2 * pos] if 2 * pos < n else None
@@ -219,8 +213,7 @@ def _(mo):
 
 
 @app.cell
-def _(fig_to_image, next_power_of_2, simulate_tournament):
-    import matplotlib.pyplot as plt
+def _(fig_to_image, next_power_of_2, plt, simulate_tournament):
     import matplotlib.patches as mpatches
 
     def draw_bracket(n):
@@ -379,7 +372,7 @@ def _(fig_to_image, next_power_of_2, simulate_tournament):
         plt.subplots_adjust(bottom=0.08)
         return fig_to_image(fig)
 
-    return draw_bracket, mpatches, plt
+    return draw_bracket, mpatches
 
 
 @app.cell
