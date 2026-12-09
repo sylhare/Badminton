@@ -40,7 +40,7 @@
   },
   "devDependencies": {
     "@eslint/compat": "^2.1.1",
-    "@lhci/cli": "^0.16.0",
+    "@lhci/cli": "^0.16.1",
     "@playwright/test": "1.65.0",
     "@stylistic/eslint-plugin": "^5.10.0",
     "@tesseract.js-data/eng": "^1.0.0",
