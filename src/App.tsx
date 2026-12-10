@@ -163,7 +163,7 @@ function App(): React.ReactElement {
 
   return (
     <div className={`app${isSmartEngineEnabled ? ' smart-mode' : ''}`} data-loaded={isLoaded}>
-      <div className="container main-container">
+      <main className="container main-container">
         <h1>
           <span className="title-emoji">🏸 </span>
           {t('app.title')}
@@ -236,7 +236,7 @@ function App(): React.ReactElement {
           winCounts={winCounts}
           lossCounts={lossCounts}
         />
-      </div>
+      </main>
 
       {shareUrl !== null && (
         <Suspense fallback={null}>

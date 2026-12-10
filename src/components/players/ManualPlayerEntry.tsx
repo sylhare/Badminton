@@ -60,6 +60,7 @@ const ManualPlayerEntry: React.FC<ManualPlayerEntryProps> = ({ onPlayersAdded })
             className="camera-button"
             onClick={() => setIsImageModalOpen(true)}
             title={t('players.entry.importImage')}
+            aria-label={t('players.entry.importImage')}
             data-testid="open-image-modal-button"
           >
             <Camera size={20} weight="bold" />
