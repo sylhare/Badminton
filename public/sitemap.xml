@@ -14,4 +14,14 @@
     <xhtml:link rel="alternate" hreflang="hi"         href="https://sylhare.github.io/Badminton/"/>
     <xhtml:link rel="alternate" hreflang="ms"         href="https://sylhare.github.io/Badminton/"/>
   </url>
+  <url>
+    <loc>https://sylhare.github.io/Badminton/tournament</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://sylhare.github.io/Badminton/stats</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
 </urlset>

@@ -54,13 +54,21 @@
     <link rel="alternate" hreflang="hi"         href="https://sylhare.github.io/Badminton/" />
     <link rel="alternate" hreflang="ms"         href="https://sylhare.github.io/Badminton/" />
 
-    <!-- Google Analytics -->
-    <script async src="https://www.googletagmanager.com/gtag/js?id=G-YPX3TXS4S4"></script>
+    <!-- Google Analytics (deferred until after window load) -->
     <script>
       window.dataLayer = window.dataLayer || [];
       function gtag(){dataLayer.push(arguments);}
       gtag('js', new Date());
       gtag('config', 'G-YPX3TXS4S4');
+      window.addEventListener('load', function() {
+        var schedule = window.requestIdleCallback || function(cb) { setTimeout(cb, 1); };
+        schedule(function() {
+          var s = document.createElement('script');
+          s.async = true;
+          s.src = 'https://www.googletagmanager.com/gtag/js?id=G-YPX3TXS4S4';
+          document.head.appendChild(s);
+        });
+      });
     </script>
 
   <style>
