@@ -1,6 +1,5 @@
 """Unit tests for analysis, stats, and plotting utilities."""
 
-import math
 import tempfile
 import unittest
 from pathlib import Path
@@ -15,7 +14,6 @@ from utils.analysis import (
     analyze_adjacency_bias,
     build_level_heat_matrix,
     build_repeat_matrix,
-    compute_balance_metrics,
     compute_court_cooccurrences,
     compute_court_freshness_scores,
     compute_court_rematches_per_session,
@@ -30,10 +28,20 @@ from utils.analysis import (
     compute_team_stats,
     compute_variety_distribution,
     compute_zero_repeat_pct,
+    expected_court_cooccurrence,
     extract_max_player_count,
     is_adjacent_pair,
     player_id_to_index,
     player_labels,
+)
+from utils.config_metrics import (
+    ALGO_NAMES,
+    build_configs_by_label,
+    get_balance_pct,
+    get_bench_fairness,
+    get_bias_score,
+    get_singles_fairness,
+    get_time_per_round,
 )
 from utils.plotting import add_jitter, create_radar_chart, fig_to_image, setup_matplotlib
 from utils.stats import gini_coefficient, proportion_ci
@@ -402,6 +410,37 @@ class TestPlottingUtilities(unittest.TestCase):
         self.assertIsNotNone(fig)
         self.assertIsNotNone(ax)
         plt.close(fig)
+
+
+class TestConfigMetrics(unittest.TestCase):
+    """Tests for algorithm config metric extraction and co-occurrence helpers."""
+
+    def test_expected_court_cooccurrence(self):
+        # 16 players, 4 courts, 10 rounds -> 10 rounds played per player, 3 courtmates / 15 others = 2.0
+        self.assertAlmostEqual(expected_court_cooccurrence(16, 4, 10), 2.0)
+
+    def test_get_time_per_round(self):
+        self.assertAlmostEqual(get_time_per_round({}), 0.01)
+        self.assertAlmostEqual(get_time_per_round({"timing": {"totalMs": 500}, "totalSimulations": 10, "rounds": 5}), 10.0)
+
+    def test_get_balance_and_bench_fairness(self):
+        self.assertAlmostEqual(get_balance_pct({"engineTrackedBalance": {"avgEngineWinDifferential": 1.0}}), 50.0)
+        self.assertAlmostEqual(get_bench_fairness({"benchFairness": {"doubleBenchRate": 20, "avgBenchRange": 2.5}}), 65.0)
+
+    def test_get_singles_and_bias_score(self):
+        self.assertIsNone(get_singles_fairness({}))
+        self.assertAlmostEqual(
+            get_singles_fairness({"singlesFairness": {"totalSinglesMatches": 4, "doubleSinglesRate": 0, "repeatOpponentRate": 0}}),
+            100.0,
+        )
+        self.assertEqual(get_bias_score(0.0), 100)
+        self.assertAlmostEqual(get_bias_score(1.5), 50.0)
+
+    def test_build_configs_by_label(self):
+        cfgs = [{"id": i} for i in range(5)]
+        mapped = build_configs_by_label(*cfgs)
+        self.assertEqual(list(mapped.keys()), ALGO_NAMES)
+        self.assertEqual(mapped[ALGO_NAMES[0]], {"id": 0})
 
 
 if __name__ == "__main__":
