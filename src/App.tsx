@@ -176,7 +176,16 @@ function App(): React.ReactElement {
         >
           <div
             className="section-header"
+            role="button"
+            tabIndex={0}
+            aria-expanded={!isManagePlayersCollapsed}
             onClick={toggleManagePlayers}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                toggleManagePlayers();
+              }
+            }}
           >
             <h2>{t('app.managePlayers')}</h2>
             <span className="collapse-indicator">{isManagePlayersCollapsed ? '▶' : '▼'}</span>
