@@ -6,14 +6,14 @@ import type { Court, EngineSnapshot, GenerateResult, Player, ScoredGame, UpdateW
 import { useAnalytics } from '../hooks/useAnalytics';
 import { createPlayersFromNames } from '../utils/playerUtils';
 import { storageManager } from '../utils/StorageManager';
-import { TOURNAMENT_FACTORY } from '../tournament/tournamentFactory';
 import type { AnyTournament } from '../tournament/tournamentFactory';
 import type { TournamentState } from '../tournament/types';
 
 export type { AnyTournament };
 
 /** Rebuild the concrete tournament class from persisted state. */
-export function reconstructTournament(state: TournamentState): AnyTournament {
+export async function reconstructTournament(state: TournamentState): Promise<AnyTournament> {
+  const { TOURNAMENT_FACTORY } = await import('../tournament/tournamentFactory');
   return TOURNAMENT_FACTORY[state.type].fromState(state);
 }
 
@@ -98,7 +98,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }): R
         if (loadedState.assignments?.length) setAssignments(loadedState.assignments);
         if (loadedState.lastGeneratedAt !== undefined) setLastGeneratedAt(loadedState.lastGeneratedAt);
         if (savedTournament) {
-          setTournament(reconstructTournament(savedTournament));
+          setTournament(await reconstructTournament(savedTournament));
         }
         const smart = loadedState.isSmartEngineEnabled ?? false;
         if (smart) setIsSmartEngineEnabled(true);
