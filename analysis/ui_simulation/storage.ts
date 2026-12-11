@@ -1,4 +1,4 @@
-import { type CourtEngineState, DEFAULT_LEVEL } from '../../src/types';
+import { type CourtEngineState, DEFAULT_LEVEL, type Player } from '../../src/types';
 import { mean, sum } from '../../src/utils/numberUtils';
 import { decodeEngineState } from '../../src/utils/StorageManager';
 import { toPlayerList } from '../simulation/utils.ts';
@@ -8,26 +8,18 @@ import type { SessionResult, UiEngine, UiPlayerStat } from './types.ts';
 /** localStorage key the app persists its state under. */
 export const STATE_KEY = 'badminton-state';
 
-export interface SeededPlayer {
-  id: string;
-  name: string;
-  isPresent: boolean;
-  level: number;
-  gender: 'M' | 'F';
-}
-
 /**
  * Build the player list for a UI session from the config player profiles,
  * reusing the shared `toPlayerList` builder. Falls back to a neutral level
  * when a profile is missing.
  */
-export function buildPlayers(count: number, profiles: Record<string, { level: number }> = {}): SeededPlayer[] {
+export function buildPlayers(count: number, profiles: Record<string, { level: number }> = {}): Player[] {
   const levels = new Map<string, number>();
   for (let i = 1; i <= count; i++) {
     const id = `P${i}`;
     levels.set(id, profiles[id]?.level ?? DEFAULT_LEVEL);
   }
-  return toPlayerList(count, levels) as SeededPlayer[];
+  return toPlayerList(count, levels);
 }
 
 /**
@@ -35,7 +27,7 @@ export function buildPlayers(count: number, profiles: Record<string, { level: nu
  * The app's StorageManager.decompress falls back to the raw string when the
  * value is not gzip+base64, so plain JSON is read back correctly.
  */
-export function buildSeedState(players: SeededPlayer[], numberOfCourts: number, engine: UiEngine): string {
+export function buildSeedState(players: Player[], numberOfCourts: number, engine: UiEngine): string {
   return JSON.stringify({
     app: {
       players,
@@ -47,29 +39,11 @@ export function buildSeedState(players: SeededPlayer[], numberOfCourts: number, 
   });
 }
 
-export interface DecodedState {
-  engine?: Partial<CourtEngineState>;
-}
-
 /** Map seeded player display names to their skill level (DOM shows names, not ids). */
-export function levelByName(players: SeededPlayer[]): Record<string, number> {
+export function levelByName(players: Player[]): Record<string, number> {
   const map: Record<string, number> = {};
-  for (const p of players) map[p.name] = p.level;
+  for (const p of players) map[p.name] = p.level ?? DEFAULT_LEVEL;
   return map;
-}
-
-/**
- * Decode the saved localStorage value using the app's own codec.
- * Decode once per session and hand the result to both `deriveSessionResult`
- * and `decodePlayerStats`.
- */
-export async function decodeState(raw: string): Promise<DecodedState> {
-  try {
-    const engine = await decodeEngineState(raw);
-    return { engine };
-  } catch {
-    return {};
-  }
 }
 
 /**
@@ -78,11 +52,10 @@ export async function decodeState(raw: string): Promise<DecodedState> {
  * observed in the DOM, so they are not computed here.
  */
 export function deriveSessionResult(
-  state: DecodedState,
+  engine: Partial<CourtEngineState>,
   base: Pick<SessionResult, 'engine' | 'concurrency' | 'sessionId' | 'players' | 'courts' | 'rounds' | 'totalMs'>,
   generateMs: number[],
 ): Omit<SessionResult, 'teammatePairs' | 'repeatTeammateEvents' | 'repeatTeammatePairs'> {
-  const engine = state.engine ?? {};
   const benchCounts = Object.values(engine.benchCountMap ?? {});
   const winCounts = Object.values(engine.winCountMap ?? {});
   const benchRange = benchCounts.length ? Math.max(...benchCounts) - Math.min(...benchCounts) : 0;
@@ -104,11 +77,10 @@ export function deriveSessionResult(
 
 /** Decode per-player tallies (bench/single/win/loss) from the saved engine state. */
 export function decodePlayerStats(
-  state: DecodedState,
+  engine: Partial<CourtEngineState>,
   base: Pick<UiPlayerStat, 'engine' | 'concurrency' | 'sessionId'>,
-  players: SeededPlayer[],
+  players: Player[],
 ): UiPlayerStat[] {
-  const engine = state.engine ?? {};
   const benchMap = engine.benchCountMap ?? {};
   const singleMap = engine.singleCountMap ?? {};
   const winMap = engine.winCountMap ?? {};
@@ -131,3 +103,5 @@ export function decodePlayerStats(
     };
   });
 }
+
+export { decodeEngineState };

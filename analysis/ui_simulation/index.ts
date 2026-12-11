@@ -11,7 +11,7 @@ import { loadConfig, toCsv } from '../simulation/utils.ts';
 import { ensureDevServer } from './devServer.ts';
 import { ResourceSampler } from './resources.ts';
 import { runSession } from './session.ts';
-import { buildPlayers, buildSeedState, decodePlayerStats, decodeState, deriveSessionResult, levelByName, STATE_KEY } from './storage.ts';
+import { buildPlayers, buildSeedState, decodeEngineState, decodePlayerStats, deriveSessionResult, levelByName, STATE_KEY } from './storage.ts';
 import type {
   ConcurrencySummary,
   GenerateEvent,
@@ -34,7 +34,6 @@ const BASE_URL = process.env.E2E_BASE_URL || 'http://localhost:5173';
 const DEFAULT_UI: UiConfig = {
   engines: ['sa', 'sl'],
   concurrency: [1, 2, 4, 8],
-  durationSec: 45,
   runs: 4,
   rounds: 10,
   playerCount: 16,
@@ -122,7 +121,7 @@ async function runCell(browser: Browser, engine: UiEngine, concurrency: number, 
           events.push({ engine, concurrency, sessionId, round: i + 1, latencyMs }));
         for (const m of out.matchEvents) matchEvents.push({ engine, concurrency, sessionId, ...m });
 
-        const state = await decodeState(out.raw);
+        const state = await decodeEngineState(out.raw).catch(() => ({}));
         playerStats.push(...decodePlayerStats(state, { engine, concurrency, sessionId }, cfg.players));
         const derived = deriveSessionResult(
           state,
