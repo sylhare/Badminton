@@ -18,13 +18,13 @@ const NotFoundPage: React.FC = () => {
 
   return (
     <div className="app" data-loaded="true">
-      <div className="container main-container not-found-container">
+      <main className="container main-container not-found-container">
         <h1>{t('notFound.title')}</h1>
         <p className="not-found-message">{t('notFound.message')}</p>
         <Link to="/" className="primary-action-link" data-testid="go-home-link">
           {t('notFound.goHome')}
         </Link>
-      </div>
+      </main>
       <Footer />
     </div>
   );

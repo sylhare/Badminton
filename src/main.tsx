@@ -1,11 +1,12 @@
-import React, { Suspense, useEffect } from 'react';
+import React, { Suspense, lazy, useEffect } from 'react';
 import ReactDOM from 'react-dom/client';
 import { BrowserRouter as Router, Route, Routes, useLocation } from 'react-router-dom';
 
-import App from './App.tsx';
 import { AppStateProvider } from './providers/AppStateProvider.tsx';
 import { detectLocale, initI18n, loadLocale, type SupportedLocale } from './i18n';
 import './index.css';
+
+const App = lazy(() => import('./App.tsx'));
 
 function ScrollToTop() {
   const { pathname } = useLocation();

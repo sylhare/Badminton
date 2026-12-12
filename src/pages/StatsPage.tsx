@@ -48,7 +48,7 @@ function StatsPage(): React.ReactElement {
           {t('nav.backToApp')}
         </Link>
       </nav>
-      <div className="stats-container">
+      <main className="stats-container">
         <header className="stats-header">
           <h1>{t('stats.header', { engineName })}</h1>
           <p className="stats-subtitle">
@@ -267,7 +267,7 @@ function StatsPage(): React.ReactElement {
         </section>
 
         <Footer showStatsLink={false} />
-      </div>
+      </main>
     </div>
   );
 }

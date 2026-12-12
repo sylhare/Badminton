@@ -95,7 +95,7 @@ const TournamentPage = (): React.ReactElement => {
           {t('tournament.banner.current')}
         </button>
       </nav>
-      <div className="container main-container">
+      <main className="container main-container">
         <h1>
           <span className="title-emoji">{isSetupView ? '⚙️ ' : '🏆 '}</span>
           {isSetupView ? t('tournament.setupTitle') : t('tournament.title')}
@@ -112,7 +112,7 @@ const TournamentPage = (): React.ReactElement => {
           onTogglePlayer={handlePlayerToggle}
           showSetup={showSetup}
         />
-      </div>
+      </main>
       <Footer />
     </div>
   );
