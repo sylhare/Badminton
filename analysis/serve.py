@@ -12,6 +12,7 @@ _NOTEBOOKS = [
     ("/level_tracker_analysis", "Level Tracker Analysis"),
     ("/ui_load_analysis", "UI Load Analysis"),
     ("/smart2_disparity_analysis", "Smart2 Disparity & Weight Analysis"),
+    ("/tournament_analysis", "Tournament Bracket Analysis"),
 ]
 
 _INDEX_HTML = """\
@@ -52,6 +53,7 @@ _marimo_app = (
     .with_app(path="/level_tracker_analysis", root="./level_tracker_analysis.py")
     .with_app(path="/ui_load_analysis", root="./ui_load_analysis.py")
     .with_app(path="/smart2_disparity_analysis", root="./smart2_disparity_analysis.py")
+    .with_app(path="/tournament_analysis", root="./tournament_analysis.py")
     .build()
 )
 

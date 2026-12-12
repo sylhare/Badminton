@@ -2,8 +2,8 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 import { engineSA } from '../../src/engines/SimulatedAnnealingEngine.ts';
-import { engineSL } from '../simulation/SmartEngine.ts';
-import type { Court, ICourtAssignmentEngine } from '../../src/types';
+import { engineSL2 } from '../../src/engines/Smart2Engine.ts';
+import { type Court, DEFAULT_LEVEL, type ICourtAssignmentEngine } from '../../src/types';
 import { calculateTeamStrength, loadConfig, simulateMatchOutcome } from '../simulation/utils.ts';
 
 import { buildPlayers } from './storage.ts';
@@ -31,7 +31,7 @@ interface EngineBaseline {
 }
 
 function runEngine(engine: ICourtAssignmentEngine, players: ReturnType<typeof buildPlayers>, courts: number, rounds: number): EngineBaseline {
-  const levels = new Map(players.map(p => [p.id, p.level]));
+  const levels = new Map(players.map(p => [p.id, p.level ?? DEFAULT_LEVEL]));
   let genMs = 0;
   let genCalls = 0;
   let zeroRuns = 0;
@@ -44,9 +44,9 @@ function runEngine(engine: ICourtAssignmentEngine, players: ReturnType<typeof bu
     engine.resetHistory();
 
     for (let r = 0; r < rounds; r++) {
-      const t0 = Date.now();
+      const t0 = performance.now();
       const generated = engine.generate(players, courts).courts;
-      genMs += Date.now() - t0;
+      genMs += performance.now() - t0;
       genCalls += 1;
 
       const decided: Court[] = [];
@@ -88,7 +88,7 @@ function main(): void {
   const playerCount = ui.playerCount ?? 16;
   const players = buildPlayers(playerCount, raw.playerProfiles ?? {});
 
-  const engines: Record<UiEngine, ICourtAssignmentEngine> = { sa: engineSA, sl: engineSL };
+  const engines: Record<UiEngine, ICourtAssignmentEngine> = { sa: engineSA, sl: engineSL2 };
   const wanted = (ui.engines ?? ['sa', 'sl']) as UiEngine[];
 
   console.log(`Engine baseline (matched to UI): ${playerCount} players, ${courts} courts, ${rounds} rounds, ${RUNS} runs`);

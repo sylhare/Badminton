@@ -4,7 +4,6 @@ from typing import Any
 
 # Standard algorithm display order and colors
 ALGO_NAMES = ["Monte Carlo", "Simulated Annealing", "Conflict Graph", "Smart Matching", "Random Baseline"]
-ALGO_NAMES_SHORT = ["MC", "SA", "CG", "SL", "Random"]
 ALGO_COLORS = ["#4C78A8", "#54A24B", "#F58518", "#9467BD", "#E45756"]
 
 
@@ -25,11 +24,6 @@ def get_time_per_round(cfg: dict[str, Any]) -> float:
     return total_ms / (total_sims * rounds)
 
 
-def get_engine_win_diff(cfg: dict[str, Any]) -> float:
-    """Extract average engine-tracked win differential from config."""
-    return cfg.get("engineTrackedBalance", {}).get("avgEngineWinDifferential", 0)
-
-
 def get_balance_pct(cfg: dict[str, Any]) -> float:
     """Convert win differential to win parity percentage.
 
@@ -39,7 +33,7 @@ def get_balance_pct(cfg: dict[str, Any]) -> float:
     Returns:
         Win Parity percentage: 0 diff = 100%, 2.0 diff = 0%
     """
-    diff = get_engine_win_diff(cfg)
+    diff = cfg.get("engineTrackedBalance", {}).get("avgEngineWinDifferential", 0)
     max_diff = 2.0
     return max(0, 100 * (1 - diff / max_diff))
 
@@ -127,10 +121,4 @@ def build_configs_by_label(
     Returns:
         Dict mapping algorithm name to config
     """
-    return {
-        "Monte Carlo": mc_config,
-        "Simulated Annealing": sa_config,
-        "Conflict Graph": cg_config,
-        "Smart Matching": sl_config,
-        "Random Baseline": random_config,
-    }
+    return dict(zip(ALGO_NAMES, [mc_config, sa_config, cg_config, sl_config, random_config]))

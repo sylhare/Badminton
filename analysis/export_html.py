@@ -16,6 +16,7 @@ NOTEBOOKS = [
     "level_tracker_analysis.py",
     "ui_load_analysis.py",
     "smart2_disparity_analysis.py",
+    "tournament_analysis.py",
 ]
 
 

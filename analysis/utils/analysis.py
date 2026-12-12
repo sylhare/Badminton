@@ -2,17 +2,10 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
 import numpy as np
-
-if TYPE_CHECKING:
-    import polars as pl
-else:
-    try:
-        import polars as pl
-    except ImportError:
-        pl = None
+import polars as pl
 
 from .stats import gini_coefficient, proportion_ci
 
@@ -28,14 +21,15 @@ def _repeat_col(df: "pl.DataFrame", col_name: str | None = None) -> str:
 
 def compute_summary_metrics(df: "pl.DataFrame", label: str) -> dict[str, Any]:
     """Compute summary metrics for an algorithm from its summary DataFrame.
-    
+
     Args:
-        df: Summary DataFrame with repeatAnyPair and repeatPairCount columns
+        df: Summary DataFrame with repeatAnyPair and repeatPairCount
+            (or repeatPairDifferentOpponentsCount) columns
         label: Algorithm label for the result dict
-        
+
     Returns:
         Dict with metrics: label, runs, p_any_repeat, ci_any_low, ci_any_high,
-        avg_repeat_pairs, zero_repeat_pct
+        avg_repeat_pairs, zero_repeat_pct (0.0 to 1.0 fraction)
     """
     n = df.height
     if n == 0:
@@ -100,8 +94,7 @@ def compute_repeat_counts(
         return {}
 
     vc = summary_df.get_column(target_col).value_counts().sort(target_col)
-    count_col = "count" if "count" in vc.columns else vc.columns[1]
-    return dict(zip(vc.get_column(target_col).to_list(), vc.get_column(count_col).to_list()))
+    return dict(zip(vc.get_column(target_col).to_list(), vc.get_column("count").to_list()))
 
 
 def player_id_to_index(player_id: str) -> int:
@@ -133,17 +126,15 @@ def extract_max_player_count(
 
 def is_adjacent_pair(pair_id: str) -> bool:
     """Check if a pair has consecutive player IDs.
-    
+
     Args:
         pair_id: Pair ID in format 'P1|P2'
-        
+
     Returns:
         True if player IDs are consecutive (e.g., P1|P2, P5|P6)
     """
-    parts = pair_id.split("|")
-    p1_num = int(parts[0][1:])
-    p2_num = int(parts[1][1:])
-    return abs(p1_num - p2_num) == 1
+    p1, p2 = pair_id.split("|")
+    return abs(player_id_to_index(p1) - player_id_to_index(p2)) == 1
 
 
 def analyze_adjacency_bias(events_df: "pl.DataFrame", label: str) -> dict[str, Any]:
@@ -203,13 +194,10 @@ def analyze_adjacency_bias(events_df: "pl.DataFrame", label: str) -> dict[str, A
     }
 
 
-def _session_key(row: dict[str, Any]) -> tuple[Any, Any]:
-    """Identify a session by (simulationId, numPlayers) so batches with reused IDs stay separate."""
-    return (row["simulationId"], row.get("numPlayers"))
-
-
 def _session_frames(match_df: "pl.DataFrame") -> list["pl.DataFrame"]:
     """Split match events into one frame per (simulationId, numPlayers) session."""
+    if match_df.height == 0:
+        return []
     keys = [c for c in ("simulationId", "numPlayers") if c in match_df.columns]
     return match_df.partition_by(keys, maintain_order=True)
 
@@ -233,38 +221,25 @@ def compute_teammate_diversity(match_events_df: "pl.DataFrame") -> dict[str, Any
     """Compute unique teammate counts per player per session.
     
     Args:
-        match_events_df: DataFrame with simulationId, team1Players, team2Players columns
-        
+        match_events_df: DataFrame with simulationId (and optional numPlayers),
+            team1Players, team2Players columns
+
     Returns:
         Dict with diversity metrics: avg, min, max, all_player_counts, session_avgs
     """
-    session_teammates: dict[Any, dict[str, set[str]]] = {}
-
-    for row in match_events_df.iter_rows(named=True):
-        session_key = _session_key(row)
-        if session_key not in session_teammates:
-            session_teammates[session_key] = {}
-
-        player_map = session_teammates[session_key]
-        team1 = row["team1Players"].split("|")
-        team2 = row["team2Players"].split("|")
-
-        if len(team1) == 2:
-            p1, p2 = team1
-            player_map.setdefault(p1, set()).add(p2)
-            player_map.setdefault(p2, set()).add(p1)
-
-        if len(team2) == 2:
-            p1, p2 = team2
-            player_map.setdefault(p1, set()).add(p2)
-            player_map.setdefault(p2, set()).add(p1)
-
     session_diversity = []
-    for sim_id, player_teammates in session_teammates.items():
-        if player_teammates:
-            unique_counts = [len(teammates) for teammates in player_teammates.values()]
+    for sim in _session_frames(match_events_df):
+        player_map: dict[str, set[str]] = {}
+        for row in sim.iter_rows(named=True):
+            for col in ("team1Players", "team2Players"):
+                team = row[col].split("|")
+                if len(team) == 2:
+                    p1, p2 = team
+                    player_map.setdefault(p1, set()).add(p2)
+                    player_map.setdefault(p2, set()).add(p1)
+        if player_map:
+            unique_counts = [len(teammates) for teammates in player_map.values()]
             session_diversity.append({
-                "simulationId": sim_id,
                 "avg_unique_teammates": float(np.mean(unique_counts)),
                 "min_unique_teammates": min(unique_counts),
                 "max_unique_teammates": max(unique_counts),
@@ -295,23 +270,22 @@ def _canonical_match_key(team1_players: str, team2_players: str) -> str:
 
 def compute_match_session_frequency(match_events_df: "pl.DataFrame") -> dict[str, Any]:
     """Compute how often the same match configuration repeats across sessions.
-    
+
     Args:
-        match_events_df: DataFrame with simulationId, team1Players, team2Players columns
-        
+        match_events_df: DataFrame with simulationId (and optional numPlayers),
+            team1Players, team2Players columns
+
     Returns:
         Dict with keys: counts, total_unique_matches, total_sessions,
         unique_only_pct, repeat_pct, max_sessions
     """
-    session_matches: dict[Any, set[str]] = {}
-
-    for row in match_events_df.iter_rows(named=True):
-        session_key = _session_key(row)
-        key = _canonical_match_key(row["team1Players"], row["team2Players"])
-        session_matches.setdefault(session_key, set()).add(key)
-
+    frames = _session_frames(match_events_df)
     match_session_counts: dict[str, int] = {}
-    for matches in session_matches.values():
+    for sim in frames:
+        matches = {
+            _canonical_match_key(row["team1Players"], row["team2Players"])
+            for row in sim.iter_rows(named=True)
+        }
         for match_key in matches:
             match_session_counts[match_key] = match_session_counts.get(match_key, 0) + 1
 
@@ -321,7 +295,7 @@ def compute_match_session_frequency(match_events_df: "pl.DataFrame") -> dict[str
     return {
         "counts": counts,
         "total_unique_matches": len(counts),
-        "total_sessions": len(session_matches),
+        "total_sessions": len(frames),
         "unique_only_pct": sum(1 for c in counts if c == 1) / total * 100,
         "repeat_pct": sum(1 for c in counts if c > 1) / total * 100,
         "max_sessions": max(counts) if counts else 0,
@@ -354,28 +328,18 @@ def build_repeat_matrix(
         col_to_use = "asTeammate"
 
     if col_to_use and col_to_use in df.columns:
-        for row in df.iter_rows(named=True):
-            parts = row["pairId"].split("|")
-            if len(parts) == 2:
-                p1_idx = player_id_to_index(parts[0])
-                p2_idx = player_id_to_index(parts[1])
-                val = row[col_to_use]
-                if p1_idx < player_count and p2_idx < player_count:
-                    matrix[p1_idx, p2_idx] = val
-                    matrix[p2_idx, p1_idx] = val
-        return matrix
+        rows = [(row["pairId"], row[col_to_use]) for row in df.iter_rows(named=True)]
+    else:
+        rows = [(row["pairId"], row["len"]) for row in df.group_by("pairId").len().to_dicts()]
 
-    pair_counts = df.group_by("pairId").len().to_dicts()
-    for row in pair_counts:
-        pair_id = row["pairId"]
-        count = row["len"]
+    for pair_id, val in rows:
         parts = pair_id.split("|")
         if len(parts) == 2:
             p1_idx = player_id_to_index(parts[0])
             p2_idx = player_id_to_index(parts[1])
             if p1_idx < player_count and p2_idx < player_count:
-                matrix[p1_idx, p2_idx] = count
-                matrix[p2_idx, p1_idx] = count
+                matrix[p1_idx, p2_idx] = val
+                matrix[p2_idx, p1_idx] = val
     return matrix
 
 
@@ -383,8 +347,9 @@ def compute_court_freshness_scores(match_df: "pl.DataFrame") -> list[int]:
     """Compute number of new court-mates between consecutive rounds for each player.
     
     Args:
-        match_df: DataFrame with simulationId, roundIndex, team1Players, team2Players
-        
+        match_df: DataFrame with simulationId (and optional numPlayers),
+            roundIndex, team1Players, team2Players
+
     Returns:
         List of integer scores (0 to 3) representing new court-mates per transition
     """
@@ -414,10 +379,10 @@ def compute_variety_distribution(
     
     Args:
         match_df: Match events DataFrame
-        max_score: Maximum score bucket to include (default 3)
-        
+        max_score: Minimum upper score bucket to include (default 3; expands if larger scores appear)
+
     Returns:
-        Tuple of (percentage list for 0..max_score, average score)
+        Tuple of (percentage list for 0..limit, average score)
     """
     scores = compute_court_freshness_scores(match_df)
     n = len(scores)
@@ -438,8 +403,9 @@ def compute_court_cooccurrences(match_df: "pl.DataFrame") -> list[int]:
     """Compute how many rounds player pairs share a court within each session.
     
     Args:
-        match_df: DataFrame with simulationId, team1Players, team2Players
-        
+        match_df: DataFrame with simulationId (and optional numPlayers),
+            team1Players, team2Players
+
     Returns:
         List of session-level co-occurrence counts for all pairs
     """
@@ -462,12 +428,13 @@ def compute_court_cooccurrences(match_df: "pl.DataFrame") -> list[int]:
 def compute_court_rematches_per_session(match_events_df: "pl.DataFrame") -> list[int]:
     """Compute count of duplicate 4-player court matchups per session.
 
-    For each simulationId session in match_events_df, identifies all 4-player
+    For each session in match_events_df, identifies all 4-player
     court groups, counts duplicate occurrences of the same 4 players on a court,
     and returns the list of rematch counts (one per session).
 
     Args:
-        match_events_df: DataFrame with simulationId, team1Players, team2Players columns
+        match_events_df: DataFrame with simulationId (and optional numPlayers),
+            team1Players, team2Players columns
 
     Returns:
         List of duplicate court rematch counts per session
@@ -475,24 +442,18 @@ def compute_court_rematches_per_session(match_events_df: "pl.DataFrame") -> list
     if match_events_df is None or match_events_df.height == 0:
         return []
 
-    session_counts: dict[Any, dict[tuple[str, ...], int]] = {}
-    for row in match_events_df.iter_rows(named=True):
-        session_key = _session_key(row)
-        if session_key not in session_counts:
-            session_counts[session_key] = {}
-        team1 = row["team1Players"].split("|") if row["team1Players"] else []
-        team2 = row["team2Players"].split("|") if row["team2Players"] else []
-        players = team1 + team2
-        if len(players) == 4:
-            court_group = tuple(sorted(players))
-            session_counts[session_key][court_group] = (
-                session_counts[session_key].get(court_group, 0) + 1
-            )
-
-    return [
-        sum(cnt - 1 for cnt in counts.values() if cnt > 1)
-        for counts in session_counts.values()
-    ]
+    rematches: list[int] = []
+    for sim in _session_frames(match_events_df):
+        counts: dict[tuple[str, ...], int] = {}
+        for row in sim.iter_rows(named=True):
+            team1 = row["team1Players"].split("|") if row["team1Players"] else []
+            team2 = row["team2Players"].split("|") if row["team2Players"] else []
+            players = team1 + team2
+            if len(players) == 4:
+                court_group = tuple(sorted(players))
+                counts[court_group] = counts.get(court_group, 0) + 1
+        rematches.append(sum(cnt - 1 for cnt in counts.values() if cnt > 1))
+    return rematches
 
 
 def compute_partnership_rate_buckets(
@@ -714,7 +675,7 @@ def aggregate_bench_stats(df: "pl.DataFrame") -> dict[str, Any]:
             "total_bench_events": total_events,
             "double_bench_rate": (total_double / total_events * 100) if total_events > 0 else 0,
         }
-    return {"mean_gap": 4.0, "double_bench_count": 0, "total_bench_events": 1, "double_bench_rate": 0}
+    return {"mean_gap": 0.0, "double_bench_count": 0, "total_bench_events": 0, "double_bench_rate": 0}
 
 
 def aggregate_by_player_count(df: "pl.DataFrame") -> dict[int, dict[str, Any]]:
